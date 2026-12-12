@@ -1224,3 +1224,59 @@ textarea.dnt-form-control { resize: vertical; min-height: 120px; }
 .dnt-submit-btn:hover {
     background: var(--dnt-color-primary-dark);
 }
+
+/* Language Switcher (Bangla Default + English)
+--------------------------------------------- */
+.dnt-lang-switcher {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	padding: 3px;
+	background-color: rgba(255, 255, 255, 0.14);
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 999px;
+	backdrop-filter: blur(4px);
+}
+
+.dnt-lang-btn {
+	appearance: none;
+	-webkit-appearance: none;
+	border: 0;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.88);
+	font-size: 0.8125rem;
+	font-weight: 600;
+	line-height: 1.2;
+	padding: 5px 12px;
+	border-radius: 999px;
+	cursor: pointer;
+	transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+
+.dnt-lang-btn:hover {
+	color: #ffffff;
+	background-color: rgba(255, 255, 255, 0.16);
+}
+
+.dnt-lang-btn:active {
+	transform: scale(0.97);
+}
+
+.dnt-lang-btn:focus-visible {
+	outline: 2px solid #ffffff;
+	outline-offset: 2px;
+}
+
+.dnt-lang-btn.is-active,
+.dnt-lang-btn[aria-pressed="true"] {
+	background-color: #ffffff;
+	color: #0f3d2e;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+}
+
+@media screen and (max-width: 576px) {
+	.dnt-lang-btn {
+		font-size: 0.75rem;
+		padding: 4px 10px;
+	}
+}

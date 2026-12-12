@@ -1,15 +1,53 @@
 <?php
 /**
- * Devnahian School Website functions and definitions
+ * Devnahian School Website functions and definitions.
  *
  * @link https://developer.wordpress.org/themes/basics/theme-functions/
  *
  * @package Devnahian_School_Website
  */
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 if ( ! defined( 'DEVNAHIAN_THEME_VERSION' ) ) {
 	// Replace the version number of the theme on each release.
 	define( 'DEVNAHIAN_THEME_VERSION', '1.0.0' );
+}
+
+/**
+ * Get active language code ('bn' as primary fallback, 'en' as secondary).
+ *
+ * @return string
+ */
+function devnahian_get_current_lang() {
+	$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+	$lang   = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) ) ? 'en' : 'bn';
+
+	/**
+	 * Filter the active bilingual language ('bn' or 'en').
+	 *
+	 * @param string $lang Language code.
+	 */
+	return apply_filters( 'devnahian_current_lang', $lang );
+}
+
+/**
+ * Helper for bilingual strings with Bangla ('bn') as primary and English ('en') as secondary.
+ *
+ * @param string $bn Primary Bangla text.
+ * @param string $en Secondary English text.
+ * @return string
+ */
+function devnahian_t( $bn, $en = '' ) {
+	$lang = devnahian_get_current_lang();
+
+	if ( 'en' === $lang && '' !== $en ) {
+		return $en;
+	}
+
+	return $bn;
 }
 
 /**
@@ -43,29 +81,6 @@ function devnahian_theme_setup() {
 			'script',
 		)
 	);
-
-	add_theme_support(
-		'custom-background',
-		apply_filters(
-			'devnahian_custom_background_args',
-			array(
-				'default-color' => 'ffffff',
-				'default-image' => '',
-			)
-		)
-	);
-
-	add_theme_support( 'customize-selective-refresh-widgets' );
-
-	add_theme_support(
-		'custom-logo',
-		array(
-			'height'      => 250,
-			'width'       => 250,
-			'flex-width'  => true,
-			'flex-height' => true,
-		)
-	);
 }
 add_action( 'after_setup_theme', 'devnahian_theme_setup' );
 
@@ -78,31 +93,17 @@ function devnahian_content_width() {
 add_action( 'after_setup_theme', 'devnahian_content_width', 0 );
 
 /**
- * Register widget area.
- */
-function devnahian_widgets_init() {
-	register_sidebar(
-		array(
-			'name'          => esc_html__( 'Sidebar', 'devnahian-school-website' ),
-			'id'            => 'sidebar-1',
-			'description'   => esc_html__( 'Add widgets here.', 'devnahian-school-website' ),
-			'before_widget' => '<section id="%1$s" class="widget %2$s">',
-			'after_widget'  => '</section>',
-			'before_title'  => '<h2 class="widget-title">',
-			'after_title'   => '</h2>',
-		)
-	);
-}
-add_action( 'widgets_init', 'devnahian_widgets_init' );
-
-/**
  * Enqueue scripts and styles.
  */
 function devnahian_theme_scripts() {
-	// Enqueue CSS.
-	wp_enqueue_style( 'devnahian-main-style', get_template_directory_uri() . '/assets/css/style.css', array(), DEVNAHIAN_THEME_VERSION, 'all' );
+	wp_enqueue_style(
+		'devnahian-main-style',
+		get_template_directory_uri() . '/assets/css/style.css',
+		array(),
+		DEVNAHIAN_THEME_VERSION,
+		'all'
+	);
 
-	// Enqueue JS.
 	wp_enqueue_script(
 		'devnahian-main',
 		get_template_directory_uri() . '/assets/js/main.js',
@@ -120,14 +121,9 @@ add_action( 'wp_enqueue_scripts', 'devnahian_theme_scripts' );
 /**
  * Includes.
  */
-require get_template_directory() . '/inc/custom-header.php';
-require get_template_directory() . '/inc/template-tags.php';
-require get_template_directory() . '/inc/template-functions.php';
-require get_template_directory() . '/inc/customizer.php';
-require get_template_directory() . '/inc/school-settings.php';
-
-if ( defined( 'JETPACK__VERSION' ) ) {
-	require get_template_directory() . '/inc/jetpack.php';
+$devnahian_settings_file = get_template_directory() . '/inc/school-settings.php';
+if ( file_exists( $devnahian_settings_file ) ) {
+	require_once $devnahian_settings_file;
 }
 
 /**
@@ -178,17 +174,22 @@ class DNT_Navbar_Walker extends Walker_Nav_Menu {
 		$link_before = is_object( $args ) && isset( $args->link_before ) ? $args->link_before : '';
 		$link_after  = is_object( $args ) && isset( $args->link_after ) ? $args->link_after : '';
 
+		$trimmed_title = trim( (string) $item->title );
+		$is_home_item  = ( trailingslashit( $item->url ) === trailingslashit( home_url( '/' ) ) )
+			|| in_array( $trimmed_title, array( 'প্রথম পাতা', 'Home' ), true );
+		$is_home_item  = apply_filters( 'devnahian_is_home_menu_item', $is_home_item, $item, $depth, $args );
+
 		$item_output  = $before;
 		$item_output .= '<a' . $attributes . '>';
 
-		if ( $item->url === home_url( '/' ) || 'প্রথম পাতা' === trim( $item->title ) ) {
-			$item_output .= '<svg class="dnt-icon-sm" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> ';
+		if ( $is_home_item ) {
+			$item_output .= '<svg class="dnt-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> ';
 		}
 
 		$item_output .= $link_before . apply_filters( 'the_title', $item->title, $item->ID ) . $link_after;
 
 		if ( in_array( 'menu-item-has-children', (array) $item->classes, true ) && 0 === $depth ) {
-			$item_output .= ' <svg class="dnt-nav-link-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>';
+			$item_output .= ' <svg class="dnt-nav-link-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>';
 		}
 
 		$item_output .= '</a>';
@@ -211,7 +212,16 @@ class DNT_Navbar_Walker extends Walker_Nav_Menu {
 }
 
 /**
- * Synchronized Custom Login Form Processor (admin-post.php)
+ * Helper to ensure PHP session is started safely when needed.
+ */
+function devnahian_ensure_session_started() {
+	if ( PHP_SESSION_ACTIVE !== session_status() && ! headers_sent() ) {
+		session_start();
+	}
+}
+
+/**
+ * Synchronized Custom Login Form Processor (admin-post.php).
  */
 add_action( 'admin_post_dnt_login_handler', 'devnahian_process_custom_login' );
 add_action( 'admin_post_nopriv_dnt_login_handler', 'devnahian_process_custom_login' );
@@ -221,12 +231,10 @@ function devnahian_process_custom_login() {
 		ob_start();
 	}
 
-	if ( ! session_id() && ! headers_sent() ) {
-		session_start();
-	}
+	devnahian_ensure_session_started();
 
 	global $wpdb;
-	$login_page_url = site_url( '/custom-login/' );
+	$login_page_url = apply_filters( 'devnahian_custom_login_url', site_url( '/custom-login/' ) );
 
 	// 1. Verify Nonce Security.
 	$nonce = isset( $_POST['dnt_login_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['dnt_login_nonce'] ) ) : '';
@@ -245,7 +253,7 @@ function devnahian_process_custom_login() {
 	}
 
 	// 3. Sanitize Inputs.
-	$user_role = isset( $_POST['user_role'] ) ? sanitize_text_field( wp_unslash( $_POST['user_role'] ) ) : 'student';
+	$user_role = isset( $_POST['user_role'] ) ? sanitize_key( wp_unslash( $_POST['user_role'] ) ) : 'student';
 	$identity  = isset( $_POST['log'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['log'] ) ) ) : '';
 	$dob       = isset( $_POST['pwd'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['pwd'] ) ) ) : '';
 
@@ -260,10 +268,11 @@ function devnahian_process_custom_login() {
 	if ( 'student' === $user_role ) {
 		$student = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM `{$table_students}` WHERE (student_id = %s OR roll_no = %s) AND dob = %s AND status = 'Active' LIMIT 1",
+				"SELECT * FROM `{$table_students}` WHERE (student_id = %s OR roll_no = %s) AND dob = %s AND status = %s LIMIT 1",
 				$identity,
 				$identity,
-				$dob
+				$dob,
+				'Active'
 			)
 		);
 
@@ -271,7 +280,6 @@ function devnahian_process_custom_login() {
 			$_SESSION['dnt_student_id'] = (int) $student->id;
 			$_SESSION['dnt_user_role']  = 'student';
 
-			// Native WP Auth Login if linked.
 			if ( ! empty( $student->wp_user_id ) ) {
 				$wp_user = get_user_by( 'id', absint( $student->wp_user_id ) );
 				if ( $wp_user ) {
@@ -287,7 +295,8 @@ function devnahian_process_custom_login() {
 				ob_end_clean();
 			}
 
-			wp_safe_redirect( site_url( '/student-dashboard/' ) );
+			$student_dashboard_url = apply_filters( 'devnahian_student_dashboard_url', site_url( '/student-dashboard/' ) );
+			wp_safe_redirect( $student_dashboard_url );
 			exit;
 		}
 
@@ -296,9 +305,10 @@ function devnahian_process_custom_login() {
 	} elseif ( 'guardian' === $user_role ) {
 		$student = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM `{$table_students}` WHERE guardian_phone = %s AND dob = %s AND status = 'Active' LIMIT 1",
+				"SELECT * FROM `{$table_students}` WHERE guardian_phone = %s AND dob = %s AND status = %s LIMIT 1",
 				$identity,
-				$dob
+				$dob,
+				'Active'
 			)
 		);
 
@@ -312,7 +322,8 @@ function devnahian_process_custom_login() {
 				ob_end_clean();
 			}
 
-			wp_safe_redirect( site_url( '/guardian-dashboard/' ) );
+			$guardian_dashboard_url = apply_filters( 'devnahian_guardian_dashboard_url', site_url( '/guardian-dashboard/' ) );
+			wp_safe_redirect( $guardian_dashboard_url );
 			exit;
 		}
 
@@ -325,27 +336,76 @@ function devnahian_process_custom_login() {
 }
 
 /**
- * Custom Student & Guardian Logout Action Handler
+ * Custom Student & Guardian Logout Action Handler.
  */
 add_action( 'init', 'devnahian_custom_student_logout' );
 function devnahian_custom_student_logout() {
 	if ( isset( $_GET['action'] ) && 'dnt_logout' === sanitize_key( wp_unslash( $_GET['action'] ) ) ) {
 		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
 		if ( ! empty( $nonce ) && wp_verify_nonce( $nonce, 'dnt_logout_action' ) ) {
-			if ( ! session_id() && ! headers_sent() ) {
-				session_start();
-			}
+			devnahian_ensure_session_started();
 
 			unset( $_SESSION['dnt_student_id'] );
 			unset( $_SESSION['dnt_user_role'] );
-			session_destroy();
+			if ( PHP_SESSION_ACTIVE === session_status() ) {
+				session_destroy();
+			}
 
 			if ( is_user_logged_in() ) {
 				wp_logout();
 			}
 
-			wp_safe_redirect( site_url( '/custom-login/?logout=success' ) );
+			$login_page_url = apply_filters( 'devnahian_custom_login_url', site_url( '/custom-login/' ) );
+			wp_safe_redirect( add_query_arg( 'logout', 'success', $login_page_url ) );
 			exit;
 		}
 	}
 }
+
+/**
+ * Disable Gutenberg Block Editor and Block Widgets completely.
+ *
+ * @package Devnahian_School_Website
+ */
+
+// 1. Disable Gutenberg Block Editor for all post types (Posts, Pages, CPTs).
+add_filter( 'use_block_editor_for_post', '__return_false', 100 );
+add_filter( 'use_block_editor_for_post_type', '__return_false', 100 );
+
+// 2. Disable Gutenberg Block-based Widgets Editor (restore Classic Widgets).
+add_filter( 'gutenberg_use_widgets_block_editor', '__return_false', 100 );
+add_filter( 'use_widgets_block_editor', '__return_false', 100 );
+
+if ( ! function_exists( 'devnahian_disable_gutenberg_frontend_assets' ) ) {
+	/**
+	 * Dequeue default Gutenberg block styles on the frontend for better performance.
+	 */
+	function devnahian_disable_gutenberg_frontend_assets() {
+		wp_dequeue_style( 'wp-block-library' );
+		wp_dequeue_style( 'wp-block-library-theme' );
+		wp_dequeue_style( 'wc-blocks-style' );
+		wp_dequeue_style( 'global-styles' );
+		wp_dequeue_style( 'classic-theme-styles' );
+	}
+	add_action( 'wp_enqueue_scripts', 'devnahian_disable_gutenberg_frontend_assets', 100 );
+}
+
+// Include custom page metaboxes.
+$devnahian_metaboxes_file = get_template_directory() . '/inc/page-resource-metaboxes.php';
+if ( file_exists( $devnahian_metaboxes_file ) ) {
+	require_once $devnahian_metaboxes_file;
+}
+
+$devnahian_contact_metabox_file = get_template_directory() . '/inc/page-contact-metabox.php';
+if ( file_exists( $devnahian_contact_metabox_file ) ) {
+	require_once $devnahian_contact_metabox_file;
+}
+
+// Remove default WordPress editor and default Custom Fields metabox from Pages.
+add_action(
+	'admin_init',
+	function () {
+		remove_post_type_support( 'page', 'editor' );
+		remove_meta_box( 'postcustom', 'page', 'normal' );
+	}
+);

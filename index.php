@@ -1,6 +1,6 @@
 <?php
 /**
- * The main template file
+ * The main template file.
  *
  * This is the most generic template file in a WordPress theme
  * and one of the two required files for a theme (the other being style.css).
@@ -9,15 +9,24 @@
  *
  * @link https://developer.wordpress.org/themes/basics/template-hierarchy/
  *
- * @package ggisc
+ * @package Devnahian_School_Website
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 get_header();
 ?>
 
-	<main id="primary" class="site-main">
+	<main id="primary" class="site-main" data-lang="<?php echo esc_attr( function_exists( 'devnahian_get_current_lang' ) ? devnahian_get_current_lang() : 'bn' ); ?>">
 
 		<?php
+		/**
+		 * Fires before the main loop in index.php.
+		 */
+		do_action( 'devnahian_before_main_loop' );
+
 		if ( have_posts() ) :
 
 			if ( is_home() && ! is_front_page() ) :
@@ -48,6 +57,11 @@ get_header();
 			get_template_part( 'template-parts/content', 'none' );
 
 		endif;
+
+		/**
+		 * Fires after the main loop in index.php.
+		 */
+		do_action( 'devnahian_after_main_loop' );
 		?>
 
 	</main><!-- #main -->
