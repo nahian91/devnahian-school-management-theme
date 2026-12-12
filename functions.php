@@ -23,10 +23,10 @@ add_action(
 	'init',
 	function () {
 		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req_lang = sanitize_key( wp_unslash($_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
 				setcookie( 'dnt_active_lang', $req_lang, time() + ( 30 * DAY_IN_SECONDS ), COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false );
-				$_COOKIE['dnt_active_lang'] = $req_lang;
+				$_COOKIE['dnt_active_lang'] =$req_lang;
 			}
 		}
 	},
@@ -45,14 +45,14 @@ add_filter(
 
 		$lang = 'bn';
 		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req_lang = sanitize_key( wp_unslash($_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
-				$lang = $req_lang;
+				$lang =$req_lang;
 			}
 		} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
-			$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
+			$cookie_lang = sanitize_key( wp_unslash($_COOKIE['dnt_active_lang'] ) );
 			if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
-				$lang = $cookie_lang;
+				$lang =$cookie_lang;
 			}
 		}
 
@@ -70,18 +70,18 @@ function devnahian_get_current_lang() {
 	$lang = 'bn';
 
 	if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$req_lang = sanitize_key( wp_unslash($_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
-			$lang = $req_lang;
+			$lang =$req_lang;
 		}
 	} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
-		$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
+		$cookie_lang = sanitize_key( wp_unslash($_COOKIE['dnt_active_lang'] ) );
 		if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
-			$lang = $cookie_lang;
+			$lang =$cookie_lang;
 		}
 	} else {
 		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
-		$lang   = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) ) ? 'en' : 'bn';
+		$lang   = ( 0 === strpos( strtolower( (string)$locale ), 'en' ) ) ? 'en' : 'bn';
 	}
 
 	/**
@@ -99,10 +99,9 @@ function devnahian_get_current_lang() {
  * @param string $en Secondary English text.
  * @return string
  */
-function devnahian_t( $bn, $en = '' ) {
-	$lang = devnahian_get_current_lang();
+function devnahian_t( $bn, $en = '' ) {$lang = devnahian_get_current_lang();
 
-	if ( 'en' === $lang && '' !== $en ) {
+	if ( 'en' === $lang && '' !==$en ) {
 		return $en;
 	}
 
@@ -163,6 +162,14 @@ function devnahian_theme_scripts() {
 		'all'
 	);
 
+	// Enqueue Bangla (Hind Siliguri) & English (Plus Jakarta Sans) Google Fonts.
+wp_enqueue_style(
+	'devnahian-google-fonts',
+	'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap',
+	array(),
+	null
+);
+
 	wp_enqueue_script(
 		'devnahian-main',
 		get_template_directory_uri() . '/assets/js/main.js',
@@ -201,7 +208,69 @@ if ( file_exists( $devnahian_contact_metabox_file ) ) {
 }
 
 /**
- * Custom Walker to match the DNT Navbar structure.
+ * Bilingual Navigation Menu Items Support (Bangla Primary, English Secondary).
+ */
+add_action(
+	'wp_nav_menu_item_custom_fields',
+	function ( $item_id ) {
+		$title_en = get_post_meta($item_id, '_dnt_menu_item_title_en', true );
+		?>
+		<p class="field-dnt-title-en description description-wide">
+			<label for="edit-menu-item-dnt-title-en-<?php echo esc_attr( $item_id ); ?>">
+				<?php esc_html_e( 'Navigation Label (English - Secondary)', 'devnahian-school-website' ); ?><br />
+				<input type="text"
+					   id="edit-menu-item-dnt-title-en-<?php echo esc_attr( $item_id ); ?>"
+					   class="widefat code edit-menu-item-dnt-title-en"
+					   name="menu-item-dnt-title-en[<?php echo esc_attr( $item_id ); ?>]"
+					   value="<?php echo esc_attr( $title_en ); ?>" />
+			</label>
+		</p>
+		<?php
+	},
+	10,
+	1
+);
+
+add_action(
+	'wp_update_nav_menu_item',
+	function ( $menu_id,$menu_item_db_id ) {
+		if ( isset( $_POST['menu-item-dnt-title-en'][$menu_item_db_id ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			$val = sanitize_text_field( wp_unslash( $_POST['menu-item-dnt-title-en'][$menu_item_db_id ] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
+			update_post_meta( $menu_item_db_id, '_dnt_menu_item_title_en',$val );
+		} else {
+			delete_post_meta( $menu_item_db_id, '_dnt_menu_item_title_en' );
+		}
+	},
+	10,
+	2
+);
+
+add_filter(
+	'nav_menu_item_title',
+	function ( $title,$menu_item ) {
+		if ( is_admin() || ! isset( $menu_item->ID ) ) {
+			return $title;
+		}
+
+		$is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
+
+		if ( $is_en ) {
+			$title_en = get_post_meta($menu_item->ID, '_dnt_menu_item_title_en', true );
+			if ( is_string( $title_en ) && '' !== trim($title_en ) ) {
+				return $title_en;
+			}
+		}
+
+		return $title;
+	},
+	10,
+	2
+);
+
+/**
+ * Custom Walker to match the DNT Navbar structure with Bilingual Support.
  */
 class DNT_Navbar_Walker extends Walker_Nav_Menu {
 	/**
@@ -213,63 +282,56 @@ class DNT_Navbar_Walker extends Walker_Nav_Menu {
 	 * @param stdClass $args   An object of wp_nav_menu() arguments.
 	 * @param int      $id     Current item ID.
 	 */
-	public function start_el( &$output, $item, $depth = 0, $args = null, $id = 0 ) {
-		$indent = ( $depth ) ? str_repeat( "\t", $depth ) : '';
+	public function start_el( &$output,$item, $depth = 0,$args = null, $id = 0 ) {$indent = ( $depth ) ? str_repeat( "\t", $depth ) : '';
 
-		$li_classes = ( 0 === $depth ) ? array( 'dnt-nav-item' ) : array();
+		$li_classes = ( 0 ===$depth ) ? array( 'dnt-nav-item' ) : array();
 
-		if ( in_array( 'menu-item-has-children', (array) $item->classes, true ) && 0 === $depth ) {
-			$li_classes[] = 'dnt-has-dropdown';
+		if ( in_array( 'menu-item-has-children', (array) $item->classes, true ) && 0 === $depth ) {$li_classes[] = 'dnt-has-dropdown';
 		}
 
-		$class_names = join( ' ', apply_filters( 'nav_menu_css_class', array_filter( $li_classes ), $item, $args, $depth ) );
-		$class_names = $class_names ? ' class="' . esc_attr( $class_names ) . '"' : '';
+		$class_names = join( ' ', apply_filters( 'nav_menu_css_class', array_filter($li_classes ), $item,$args, $depth ) );$class_names = $class_names ? ' class="' . esc_attr( $class_names ) . '"' : '';
 
-		$output .= $indent . '<li' . $class_names . '>';
+		$output .= $indent . '<li' .$class_names . '>';
 
 		$atts           = array();
-		$atts['title']  = ! empty( $item->attr_title ) ? $item->attr_title : '';
-		$atts['target'] = ! empty( $item->target ) ? $item->target : '';
-		$atts['rel']    = ! empty( $item->xfn ) ? $item->xfn : '';
-		$atts['href']   = ! empty( $item->url ) ? $item->url : '';
-		$atts['class']  = ( 0 === $depth ) ? 'dnt-nav-link' : 'dnt-dropdown-item';
+		$atts['title']  = ! empty( $item->attr_title ) ? $item->attr_title : '';$atts['target'] = ! empty( $item->target ) ?$item->target : '';
+		$atts['rel']    = ! empty( $item->xfn ) ? $item->xfn : '';$atts['href']   = ! empty( $item->url ) ?$item->url : '';
+		$atts['class']  = ( 0 ===$depth ) ? 'dnt-nav-link' : 'dnt-dropdown-item';
 
-		$atts       = apply_filters( 'nav_menu_link_attributes', $atts, $item, $args, $depth );
-		$attributes = '';
-		foreach ( $atts as $attr => $value ) {
-			if ( ! empty( $value ) ) {
-				$value       = ( 'href' === $attr ) ? esc_url( $value ) : esc_attr( $value );
-				$attributes .= ' ' . $attr . '="' . $value . '"';
+		$atts       = apply_filters( 'nav_menu_link_attributes',$atts, $item,$args, $depth );$attributes = '';
+		foreach ( $atts as $attr =>$value ) {
+			if ( ! empty( $value ) ) {$value       = ( 'href' === $attr ) ? esc_url( $value ) : esc_attr( $value );$attributes .= ' ' . $attr . '="' . $value . '"';
 			}
 		}
 
-		$before      = is_object( $args ) && isset( $args->before ) ? $args->before : '';
-		$after       = is_object( $args ) && isset( $args->after ) ? $args->after : '';
-		$link_before = is_object( $args ) && isset( $args->link_before ) ? $args->link_before : '';
-		$link_after  = is_object( $args ) && isset( $args->link_after ) ? $args->link_after : '';
+		$before      = is_object($args ) && isset( $args->before ) ?$args->before : '';
+		$after       = is_object($args ) && isset( $args->after ) ?$args->after : '';
+		$link_before = is_object($args ) && isset( $args->link_before ) ?$args->link_before : '';
+		$link_after  = is_object($args ) && isset( $args->link_after ) ?$args->link_after : '';
 
-		$trimmed_title = trim( (string) $item->title );
-		$is_home_item  = ( trailingslashit( $item->url ) === trailingslashit( home_url( '/' ) ) )
-			|| in_array( $trimmed_title, array( 'প্রথম পাতা', 'Home' ), true );
-		$is_home_item  = apply_filters( 'devnahian_is_home_menu_item', $is_home_item, $item, $depth, $args );
+		$menu_title    = apply_filters( 'nav_menu_item_title', $item->title,$item, $args,$depth );
+		$trimmed_title = trim( (string)$menu_title );
+		$raw_title     = trim( (string)$item->title );
+		$is_home_item  = ( trailingslashit($item->url ) === trailingslashit( home_url( '/' ) ) )
+			|| in_array( $trimmed_title, array( 'প্রথম পাতা', 'Home' ), true )
+			|| in_array( $raw_title, array( 'প্রথম পাতা', 'Home' ), true );
+		$is_home_item  = apply_filters( 'devnahian_is_home_menu_item', $is_home_item,$item, $depth,$args );
 
-		$item_output  = $before;
-		$item_output .= '<a' . $attributes . '>';
+		$item_output  =$before;
+		$item_output .= '<a' .$attributes . '>';
 
-		if ( $is_home_item ) {
-			$item_output .= '<svg class="dnt-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> ';
+		if ( $is_home_item ) {$item_output .= '<svg class="dnt-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> ';
 		}
 
-		$item_output .= $link_before . apply_filters( 'the_title', $item->title, $item->ID ) . $link_after;
+		$item_output .= $link_before . apply_filters( 'the_title', $menu_title, $item->ID ) .$link_after;
 
-		if ( in_array( 'menu-item-has-children', (array) $item->classes, true ) && 0 === $depth ) {
-			$item_output .= ' <svg class="dnt-nav-link-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>';
+		if ( in_array( 'menu-item-has-children', (array) $item->classes, true ) && 0 === $depth ) {$item_output .= ' <svg class="dnt-nav-link-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 10l5 5 5-5z"/></svg>';
 		}
 
 		$item_output .= '</a>';
-		$item_output .= $after;
+		$item_output .=$after;
 
-		$output .= apply_filters( 'walker_nav_menu_start_el', $item_output, $item, $depth, $args );
+		$output .= apply_filters( 'walker_nav_menu_start_el', $item_output,$item, $depth,$args );
 	}
 
 	/**
@@ -279,7 +341,7 @@ class DNT_Navbar_Walker extends Walker_Nav_Menu {
 	 * @param int      $depth  Depth of menu item.
 	 * @param stdClass $args   An object of wp_nav_menu() arguments.
 	 */
-	public function start_lvl( &$output, $depth = 0, $args = null ) {
+	public function start_lvl( &$output, $depth = 0,$args = null ) {
 		$indent  = str_repeat( "\t", $depth );
 		$output .= "\n$indent<ul class=\"dnt-dropdown-menu\">\n";
 	}
@@ -321,41 +383,37 @@ function devnahian_process_custom_login() {
 	$user_captcha = isset( $_POST['captcha'] ) ? absint( wp_unslash( $_POST['captcha'] ) ) : 999999;
 	$ans_captcha  = isset( $_SESSION['dnt_login_captcha_ans'] ) ? absint( $_SESSION['dnt_login_captcha_ans'] ) : 888888;
 
-	if ( $user_captcha !== $ans_captcha ) {
+	if ( $user_captcha !==$ans_captcha ) {
 		wp_safe_redirect( add_query_arg( 'login', 'captcha', $login_page_url ) );
 		exit;
 	}
 
 	// 3. Sanitize Inputs.
 	$user_role = isset( $_POST['user_role'] ) ? sanitize_key( wp_unslash( $_POST['user_role'] ) ) : 'student';
-	$identity  = isset( $_POST['log'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['log'] ) ) ) : '';
-	$dob       = isset( $_POST['pwd'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['pwd'] ) ) ) : '';
+	$identity  = isset($_POST['log'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['log'] ) ) ) : '';$dob       = isset( $_POST['pwd'] ) ? sanitize_text_field( trim( wp_unslash( $_POST['pwd'] ) ) ) : '';
 
-	if ( empty( $identity ) || empty( $dob ) ) {
+	if ( empty( $identity ) || empty($dob ) ) {
 		wp_safe_redirect( add_query_arg( 'login', 'empty', $login_page_url ) );
 		exit;
 	}
 
-	$table_students = $wpdb->prefix . 'devnahian_students';
+	$table_students =$wpdb->prefix . 'devnahian_students';
 
 	// 4. Role Wise Auth Logic.
-	if ( 'student' === $user_role ) {
-		$student = $wpdb->get_row(
-			$wpdb->prepare(
+	if ( 'student' === $user_role ) {$student = $wpdb->get_row($wpdb->prepare(
 				"SELECT * FROM `{$table_students}` WHERE (student_id = %s OR roll_no = %s) AND dob = %s AND status = %s LIMIT 1",
 				$identity,
-				$identity,
-				$dob,
+				$identity,$dob,
 				'Active'
 			)
 		);
 
 		if ( $student ) {
-			$_SESSION['dnt_student_id'] = (int) $student->id;
+			$_SESSION['dnt_student_id'] = (int)$student->id;
 			$_SESSION['dnt_user_role']  = 'student';
 
 			if ( ! empty( $student->wp_user_id ) ) {
-				$wp_user = get_user_by( 'id', absint( $student->wp_user_id ) );
+				$wp_user = get_user_by( 'id', absint($student->wp_user_id ) );
 				if ( $wp_user ) {
 					wp_clear_auth_cookie();
 					wp_set_current_user( $wp_user->ID );
@@ -376,18 +434,15 @@ function devnahian_process_custom_login() {
 
 		wp_safe_redirect( add_query_arg( 'login', 'failed', $login_page_url ) );
 		exit;
-	} elseif ( 'guardian' === $user_role ) {
-		$student = $wpdb->get_row(
-			$wpdb->prepare(
+	} elseif ( 'guardian' === $user_role ) {$student = $wpdb->get_row($wpdb->prepare(
 				"SELECT * FROM `{$table_students}` WHERE guardian_phone = %s AND dob = %s AND status = %s LIMIT 1",
-				$identity,
-				$dob,
+				$identity,$dob,
 				'Active'
 			)
 		);
 
 		if ( $student ) {
-			$_SESSION['dnt_student_id'] = (int) $student->id;
+			$_SESSION['dnt_student_id'] = (int)$student->id;
 			$_SESSION['dnt_user_role']  = 'guardian';
 
 			unset( $_SESSION['dnt_login_captcha_ans'] );
@@ -414,9 +469,8 @@ function devnahian_process_custom_login() {
  */
 add_action( 'init', 'devnahian_custom_student_logout' );
 function devnahian_custom_student_logout() {
-	if ( isset( $_GET['action'] ) && 'dnt_logout' === sanitize_key( wp_unslash( $_GET['action'] ) ) ) {
-		$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
-		if ( ! empty( $nonce ) && wp_verify_nonce( $nonce, 'dnt_logout_action' ) ) {
+	if ( isset( $_GET['action'] ) && 'dnt_logout' === sanitize_key( wp_unslash( $_GET['action'] ) ) ) {$nonce = isset( $_GET['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ) : '';
+		if ( ! empty( $nonce ) && wp_verify_nonce($nonce, 'dnt_logout_action' ) ) {
 			devnahian_ensure_session_started();
 
 			unset( $_SESSION['dnt_student_id'] );

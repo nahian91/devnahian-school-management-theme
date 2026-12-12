@@ -1,9 +1,14 @@
-<?php 
+<?php
 /**
  * Register Dynamic Bilingual Sidebar & Custom Widgets matching DNT Sidebar Design.
+ * File: inc/page-sidebar.php
  *
  * @package Devnahian_School_Website
  */
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
 
 if ( ! function_exists( 'devnahian_widgets_init' ) ) {
 	/**
@@ -92,13 +97,14 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 						if ( 0 !== (int) $item->menu_item_parent ) {
 							continue;
 						}
-						$target = ! empty( $item->target ) ? ' target="' . esc_attr( $item->target ) . '"' : '';
-						$rel    = ( '_blank' === $item->target ) ? ' rel="noopener noreferrer"' : ( ! empty( $item->xfn ) ? ' rel="' . esc_attr( $item->xfn ) . '"' : '' );
+						$target     = ! empty( $item->target ) ? ' target="' . esc_attr( $item->target ) . '"' : '';
+						$rel        = ( '_blank' === $item->target ) ? ' rel="noopener noreferrer"' : ( ! empty( $item->xfn ) ? ' rel="' . esc_attr( $item->xfn ) . '"' : '' );
+						$item_title = apply_filters( 'nav_menu_item_title', $item->title, $item, null, 0 );
 
 						echo '<li>';
 						echo '<a href="' . esc_url( $item->url ) . '"' . $target . $rel . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 						echo $this->get_item_svg( $item_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-						echo esc_html( $item->title );
+						echo esc_html( $item_title );
 						echo '</a>';
 						echo '</li>';
 					}

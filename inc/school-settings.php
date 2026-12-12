@@ -1,6 +1,6 @@
 <?php
 /**
- * Theme Appearance -> School Settings Page
+ * Theme Appearance -> School Settings Page (Bilingual BN / EN, Auto Pages Breadcrumb & Modern UI)
  * File: inc/school-settings.php
  *
  * @package Devnahian_School_Website
@@ -13,36 +13,128 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 if ( ! function_exists( 'devnahian_get_theme_school_settings' ) ) {
 	/**
-	 * Retrieve saved school website settings merged with defaults.
+	 * Retrieve saved school website settings resolved for active language (Bangla primary, English secondary).
 	 *
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	function devnahian_get_theme_school_settings() {
 		$theme_uri = function_exists( 'get_template_directory_uri' ) ? get_template_directory_uri() : '';
 
 		$defaults = array(
-			'school_name'     => 'Green Gems International School & College',
-			'school_tagline'  => 'Quality Education For Better Future',
-			'about_text'      => 'সিলেট অঞ্চলের শিক্ষা বিস্তারে অগ্রণী ভূমিকা পালন করে আসছে আমাদের এই প্রতিষ্ঠান। আমাদের উদ্দেশ্য কেবল ভালো ফলাফল নিশ্চিত করা নয়, বরং প্রতিটি শিক্ষার্থীকে নৈতিক মূল্যবোধসম্পন্ন ও প্রকৃত দেশপ্রেমিক নাগরিক হিসেবে গড়ে তোলা।',
-			'phone'           => '+8801755 592295',
-			'hotline'         => '০১৭৫৫-৫৯২২৯৫ (হটলাইন)',
-			'email'           => 'ggisc.syl@gmail.com',
-			'secondary_email' => 'principal@ggisc.edu.bd',
-			'address'         => "বঙ্গবীর রোড, দক্ষিণ সুরমা,\nসিলেট, বাংলাদেশ।",
-			'logo_url'        => $theme_uri ? $theme_uri . '/assets/img/logo.png' : '',
-			'breadcrumb_bg'   => $theme_uri ? $theme_uri . '/assets/img/breadcrumb.jpg' : '',
-			'facebook_url'    => '#',
-			'youtube_url'     => '#',
-			'twitter_url'     => '#',
-			'copyright_text'  => 'Green Gems International School & College. সর্বস্বত্ব সংরক্ষিত।',
+			'school_name_bn'    => '',
+			'school_name_en'    => 'Green Gems International School & College',
+			'school_tagline_bn' => '',
+			'school_tagline_en' => 'Quality Education For Better Future',
+			'about_text_bn'     => 'সিলেট অঞ্চলের শিক্ষা বিস্তারে অগ্রণী ভূমিকা পালন করে আসছে আমাদের এই প্রতিষ্ঠান। আমাদের উদ্দেশ্য কেবল ভালো ফলাফল নিশ্চিত করা নয়, বরং প্রতিটি শিক্ষার্থীকে নৈতিক মূল্যবোধসম্পন্ন ও প্রকৃত দেশপ্রেমিক নাগরিক হিসেবে গড়ে তোলা।',
+			'about_text_en'     => '',
+			'phone_bn'          => '+8801755 592295',
+			'phone_en'          => '+8801755 592295',
+			'hotline_bn'        => '০১৭৫৫-৫৯২২৯৫ (হটলাইন)',
+			'hotline_en'        => '01755-592295 (Hotline)',
+			'email'             => 'ggisc.syl@gmail.com',
+			'secondary_email'   => 'principal@ggisc.edu.bd',
+			'address_bn'        => "বঙ্গবীর রোড, দক্ষিণ সুরমা,\nসিলেট, বাংলাদেশ।",
+			'address_en'        => "Bangobir Road, South Surma,\nSylhet, Bangladesh.",
+			'office_hours_bn'   => "রবিবার - বৃহস্পতিবার\nসকাল ০৯:০০ টা - বিকাল ০৪:০০ টা",
+			'office_hours_en'   => "Sunday - Thursday\n09:00 AM - 04:00 PM",
+			'map_embed_url'     => 'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d14480.201416809312!2d91.85501865!3d24.86212175!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x37505a41be7f0bb7%3A0x6a1f81014a098864!2sBangobir%20Rd%2C%20Sylhet!5e0!3m2!1sen!2sbd!4v1710000000000!5m2!1sen!2sbd',
+			'logo_url'          => $theme_uri ? $theme_uri . '/assets/img/logo.png' : '',
+			'facebook_url'      => '#',
+			'youtube_url'       => '#',
+			'twitter_url'       => '#',
+			'copyright_text_bn' => 'Green Gems International School & College. সর্বস্বত্ব সংরক্ষিত।',
+			'copyright_text_en' => 'Green Gems International School & College. All rights reserved.',
+			'page_breadcrumbs'  => array(),
 		);
 
 		$saved = get_option( 'devnahian_theme_school_settings', array() );
-		if ( ! is_array( $saved ) ) {
-			$saved = array();
+		if ( ! is_array( $saved ) ) {$saved = array();
 		}
 
-		return wp_parse_args( $saved, $defaults );
+		// Backward compatibility with legacy single-language keys.
+		$legacy_map = array(
+			'school_name'    => 'school_name_en',
+			'school_tagline' => 'school_tagline_en',
+			'about_text'     => 'about_text_bn',
+			'phone'          => 'phone_bn',
+			'hotline'        => 'hotline_bn',
+			'address'        => 'address_bn',
+			'copyright_text' => 'copyright_text_bn',
+		);
+		foreach ( $legacy_map as $old_key =>$new_key ) {
+			if ( empty( $saved[$new_key ] ) && ! empty( $saved[$old_key ] ) ) {
+				$saved[$new_key ] = $saved[$old_key ];
+			}
+		}
+
+		$merged = wp_parse_args( $saved,$defaults );
+
+		$is_en = false;
+		if ( function_exists( 'devnahian_get_current_lang' ) ) {
+			$is_en = ( 'en' === devnahian_get_current_lang() );
+		} else {
+			$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+			$is_en  = ( 0 === strpos( strtolower( (string)$locale ), 'en' ) );
+		}
+
+		$pick = static function ( $bn_key,$en_key ) use ( $merged,$is_en ) {
+			$bn = isset($merged[ $bn_key ] ) ? (string)$merged[ $bn_key ] : '';$en = isset( $merged[$en_key ] ) ? (string) $merged[$en_key ] : '';
+			if ( $is_en && '' !==$en ) {
+				return $en;
+			}
+			return '' !== $bn ? $bn :$en;
+		};
+
+		$merged['school_name']    =$pick( 'school_name_bn', 'school_name_en' );
+		$merged['school_tagline'] =$pick( 'school_tagline_bn', 'school_tagline_en' );
+		$merged['about_text']     =$pick( 'about_text_bn', 'about_text_en' );
+		$merged['phone']          =$pick( 'phone_bn', 'phone_en' );
+		$merged['hotline']        =$pick( 'hotline_bn', 'hotline_en' );
+		$merged['address']        =$pick( 'address_bn', 'address_en' );
+		$merged['office_hours']   =$pick( 'office_hours_bn', 'office_hours_en' );
+		$merged['copyright_text'] =$pick( 'copyright_text_bn', 'copyright_text_en' );
+
+		return $merged;
+	}
+}
+
+if ( ! function_exists( 'devnahian_get_page_breadcrumb_settings' ) ) {
+	/**
+	 * Retrieve resolved bilingual breadcrumb settings for a specific page ID.
+	 *
+	 * @param int $post_id Page ID (defaults to current queried page).
+	 * @return array<string, string>
+	 */
+	function devnahian_get_page_breadcrumb_settings( $post_id = 0 ) {
+		$post_id = absint($post_id );
+		if ( ! $post_id ) {$post_id = get_queried_object_id();
+		}
+
+		$settings = devnahian_get_theme_school_settings();$all_bc   = isset( $settings['page_breadcrumbs'] ) && is_array($settings['page_breadcrumbs'] ) ? $settings['page_breadcrumbs'] : array();$item     = isset( $all_bc[$post_id ] ) && is_array( $all_bc[$post_id ] ) ? $all_bc[$post_id ] : array();
+
+		$bg_url   = isset( $item['bg_url'] ) ? esc_url_raw( (string) $item['bg_url'] ) : '';
+		$title_bn = isset($item['title_bn'] ) ? sanitize_text_field( (string) $item['title_bn'] ) : '';$title_en = isset( $item['title_en'] ) ? sanitize_text_field( (string) $item['title_en'] ) : '';
+		$label_bn = isset($item['label_bn'] ) ? sanitize_text_field( (string) $item['label_bn'] ) : '';$label_en = isset( $item['label_en'] ) ? sanitize_text_field( (string) $item['label_en'] ) : '';
+
+		$is_en = false;
+		if ( function_exists( 'devnahian_get_current_lang' ) ) {
+			$is_en = ( 'en' === devnahian_get_current_lang() );
+		} else {
+			$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+			$is_en  = ( 0 === strpos( strtolower( (string)$locale ), 'en' ) );
+		}
+
+		$title = ($is_en && '' !== $title_en ) ?$title_en : ( '' !== $title_bn ? $title_bn : $title_en );$label = ( $is_en && '' !==$label_en ) ? $label_en : ( '' !==$label_bn ? $label_bn :$label_en );
+
+		return array(
+			'bg_url'   => $bg_url,
+			'title'    => $title,
+			'label'    => $label,
+			'title_bn' => $title_bn,
+			'title_en' => $title_en,
+			'label_bn' => $label_bn,
+			'label_en' => $label_en,
+		);
 	}
 }
 
@@ -62,13 +154,13 @@ if ( ! function_exists( 'devnahian_register_appearance_school_settings_menu' ) )
 	add_action( 'admin_menu', 'devnahian_register_appearance_school_settings_menu' );
 }
 
-if ( ! function_exists( 'devnahian_enqueue_school_settings_media' ) ) {
+if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 	/**
-	 * Enqueue WordPress Media Uploader on the Appearance -> School Settings screen.
+	 * Enqueue WordPress Media Uploader, styles, and scripts on Appearance -> School Settings screen.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
 	 */
-	function devnahian_enqueue_school_settings_media( $hook_suffix ) {
+	function devnahian_enqueue_school_settings_assets( $hook_suffix ) {
 		if ( 'appearance_page_devnahian-school-settings' !== $hook_suffix ) {
 			return;
 		}
@@ -76,187 +168,8 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_media' ) ) {
 		if ( function_exists( 'wp_enqueue_media' ) ) {
 			wp_enqueue_media();
 		}
-	}
-	add_action( 'admin_enqueue_scripts', 'devnahian_enqueue_school_settings_media' );
-}
 
-if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
-	/**
-	 * Render the Appearance -> School Settings admin page.
-	 */
-	function devnahian_render_appearance_school_settings_page() {
-		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'devnahian-school-website' ) );
-		}
-
-		$updated = false;
-		$error   = '';
-
-		$req_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
-		if ( 'POST' === $req_method && isset( $_POST['devnahian_save_theme_school_settings'] ) ) {
-			$nonce = isset( $_POST['devnahian_theme_school_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['devnahian_theme_school_nonce'] ) ) : '';
-			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'devnahian_theme_school_settings_action' ) ) {
-				wp_die( esc_html__( 'Security check failed.', 'devnahian-school-website' ) );
-			}
-
-			$school_name = isset( $_POST['school_name'] ) ? sanitize_text_field( wp_unslash( $_POST['school_name'] ) ) : '';
-			if ( '' === $school_name ) {
-				$error = __( 'প্রতিষ্ঠানের নাম খালি রাখা যাবে না।', 'devnahian-school-website' );
-			} else {
-				$new_settings = array(
-					'school_name'     => $school_name,
-					'school_tagline'  => isset( $_POST['school_tagline'] ) ? sanitize_text_field( wp_unslash( $_POST['school_tagline'] ) ) : '',
-					'about_text'      => isset( $_POST['about_text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['about_text'] ) ) : '',
-					'phone'           => isset( $_POST['phone'] ) ? sanitize_text_field( wp_unslash( $_POST['phone'] ) ) : '',
-					'hotline'         => isset( $_POST['hotline'] ) ? sanitize_text_field( wp_unslash( $_POST['hotline'] ) ) : '',
-					'email'           => isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '',
-					'secondary_email' => isset( $_POST['secondary_email'] ) ? sanitize_email( wp_unslash( $_POST['secondary_email'] ) ) : '',
-					'address'         => isset( $_POST['address'] ) ? sanitize_textarea_field( wp_unslash( $_POST['address'] ) ) : '',
-					'logo_url'        => isset( $_POST['logo_url'] ) ? esc_url_raw( wp_unslash( $_POST['logo_url'] ) ) : '',
-					'breadcrumb_bg'   => isset( $_POST['breadcrumb_bg'] ) ? esc_url_raw( wp_unslash( $_POST['breadcrumb_bg'] ) ) : '',
-					'facebook_url'    => isset( $_POST['facebook_url'] ) ? esc_url_raw( wp_unslash( $_POST['facebook_url'] ) ) : '',
-					'youtube_url'     => isset( $_POST['youtube_url'] ) ? esc_url_raw( wp_unslash( $_POST['youtube_url'] ) ) : '',
-					'twitter_url'     => isset( $_POST['twitter_url'] ) ? esc_url_raw( wp_unslash( $_POST['twitter_url'] ) ) : '',
-					'copyright_text'  => isset( $_POST['copyright_text'] ) ? sanitize_text_field( wp_unslash( $_POST['copyright_text'] ) ) : '',
-				);
-
-				update_option( 'devnahian_theme_school_settings', $new_settings );
-				$updated = true;
-			}
-		}
-
-		$settings = devnahian_get_theme_school_settings();
-		?>
-		<div class="wrap dnt-ss-wrap">
-			<h1><?php esc_html_e( 'School Settings', 'devnahian-school-website' ); ?></h1>
-
-			<?php if ( '' !== $error ) : ?>
-				<div class="notice notice-error is-dismissible">
-					<p><?php echo esc_html( $error ); ?></p>
-				</div>
-			<?php elseif ( $updated ) : ?>
-				<div class="notice notice-success is-dismissible">
-					<p><?php esc_html_e( 'স্কুল সেটিংস সফলভাবে সংরক্ষণ করা হয়েছে।', 'devnahian-school-website' ); ?></p>
-				</div>
-			<?php endif; ?>
-
-			<div class="dnt-ss-shell">
-				<h2 class="nav-tab-wrapper dnt-nav-tabs">
-					<a href="#general" class="nav-tab nav-tab-active" data-tab="general"><?php esc_html_e( 'মৌলিক তথ্য', 'devnahian-school-website' ); ?></a>
-					<a href="#contact" class="nav-tab" data-tab="contact"><?php esc_html_e( 'যোগাযোগ ও ঠিকানা', 'devnahian-school-website' ); ?></a>
-					<a href="#media" class="nav-tab" data-tab="media"><?php esc_html_e( 'লোগো ও ব্যানার', 'devnahian-school-website' ); ?></a>
-					<a href="#social" class="nav-tab" data-tab="social"><?php esc_html_e( 'সোশ্যাল ও ফুটার', 'devnahian-school-website' ); ?></a>
-				</h2>
-
-				<form method="post" action="">
-					<?php wp_nonce_field( 'devnahian_theme_school_settings_action', 'devnahian_theme_school_nonce' ); ?>
-
-					<div class="dnt-tab-section" data-section="general">
-						<table class="form-table" role="presentation">
-							<tbody>
-								<tr>
-									<th scope="row"><label for="dnt_school_name"><?php esc_html_e( 'প্রতিষ্ঠানের নাম', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_school_name" name="school_name" class="regular-text" value="<?php echo esc_attr( $settings['school_name'] ); ?>" required></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_school_tagline"><?php esc_html_e( 'ট্যাগলাইন / স্লোগান', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_school_tagline" name="school_tagline" class="regular-text" value="<?php echo esc_attr( $settings['school_tagline'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_about_text"><?php esc_html_e( 'আমাদের সম্পর্কে (ফুটার)', 'devnahian-school-website' ); ?></label></th>
-									<td><textarea id="dnt_about_text" name="about_text" rows="4" class="large-text"><?php echo esc_textarea( $settings['about_text'] ); ?></textarea></td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-
-					<div class="dnt-tab-section" data-section="contact" style="display:none;">
-						<table class="form-table" role="presentation">
-							<tbody>
-								<tr>
-									<th scope="row"><label for="dnt_phone"><?php esc_html_e( 'ফোন নম্বর (টপবার)', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_phone" name="phone" class="regular-text" value="<?php echo esc_attr( $settings['phone'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_hotline"><?php esc_html_e( 'হটলাইন (ফুটার)', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_hotline" name="hotline" class="regular-text" value="<?php echo esc_attr( $settings['hotline'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_email"><?php esc_html_e( 'প্রাথমিক ইমেইল', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="email" id="dnt_email" name="email" class="regular-text" value="<?php echo esc_attr( $settings['email'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_secondary_email"><?php esc_html_e( 'অতিরিক্ত ইমেইল', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="email" id="dnt_secondary_email" name="secondary_email" class="regular-text" value="<?php echo esc_attr( $settings['secondary_email'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_address"><?php esc_html_e( 'ঠিকানা', 'devnahian-school-website' ); ?></label></th>
-									<td><textarea id="dnt_address" name="address" rows="3" class="regular-text"><?php echo esc_textarea( $settings['address'] ); ?></textarea></td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-
-					<div class="dnt-tab-section" data-section="media" style="display:none;">
-						<table class="form-table" role="presentation">
-							<tbody>
-								<tr>
-									<th scope="row"><label for="dnt_logo_url"><?php esc_html_e( 'স্কুল লোগো URL', 'devnahian-school-website' ); ?></label></th>
-									<td>
-										<input type="url" id="dnt_logo_url" name="logo_url" class="regular-text dnt-media-input" value="<?php echo esc_url( $settings['logo_url'] ); ?>">
-										<button type="button" class="button dnt-media-btn" data-target="#dnt_logo_url"><?php esc_html_e( 'ছবি নির্বাচন করুন', 'devnahian-school-website' ); ?></button>
-										<div class="dnt-media-preview">
-											<?php if ( ! empty( $settings['logo_url'] ) ) : ?>
-												<img src="<?php echo esc_url( $settings['logo_url'] ); ?>" alt="">
-											<?php endif; ?>
-										</div>
-									</td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_breadcrumb_bg"><?php esc_html_e( 'ব্রেডক্রাম্ব ব্যানার ছবি URL', 'devnahian-school-website' ); ?></label></th>
-									<td>
-										<input type="url" id="dnt_breadcrumb_bg" name="breadcrumb_bg" class="regular-text dnt-media-input" value="<?php echo esc_url( $settings['breadcrumb_bg'] ); ?>">
-										<button type="button" class="button dnt-media-btn" data-target="#dnt_breadcrumb_bg"><?php esc_html_e( 'ছবি নির্বাচন করুন', 'devnahian-school-website' ); ?></button>
-										<div class="dnt-media-preview">
-											<?php if ( ! empty( $settings['breadcrumb_bg'] ) ) : ?>
-												<img src="<?php echo esc_url( $settings['breadcrumb_bg'] ); ?>" alt="">
-											<?php endif; ?>
-										</div>
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-
-					<div class="dnt-tab-section" data-section="social" style="display:none;">
-						<table class="form-table" role="presentation">
-							<tbody>
-								<tr>
-									<th scope="row"><label for="dnt_facebook_url"><?php esc_html_e( 'Facebook লিংক', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_facebook_url" name="facebook_url" class="regular-text" value="<?php echo esc_attr( $settings['facebook_url'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_youtube_url"><?php esc_html_e( 'YouTube লিংক', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_youtube_url" name="youtube_url" class="regular-text" value="<?php echo esc_attr( $settings['youtube_url'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_twitter_url"><?php esc_html_e( 'Twitter / X লিংক', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_twitter_url" name="twitter_url" class="regular-text" value="<?php echo esc_attr( $settings['twitter_url'] ); ?>"></td>
-								</tr>
-								<tr>
-									<th scope="row"><label for="dnt_copyright_text"><?php esc_html_e( 'কপিরাইট টেক্সট', 'devnahian-school-website' ); ?></label></th>
-									<td><input type="text" id="dnt_copyright_text" name="copyright_text" class="large-text" value="<?php echo esc_attr( $settings['copyright_text'] ); ?>"></td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-
-					<?php submit_button( __( 'সেটিংস সংরক্ষণ করুন', 'devnahian-school-website' ), 'primary', 'devnahian_save_theme_school_settings' ); ?>
-				</form>
-			</div>
-		</div>
-
-		<style>
+		$admin_css = '
 			body.appearance_page_devnahian-school-settings #wpadminbar {
 				display: block !important;
 				visibility: visible !important;
@@ -269,6 +182,7 @@ if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
 			}
 			body.appearance_page_devnahian-school-settings {
 				padding-top: 32px !important;
+				background: #f1f5f9 !important;
 			}
 			body.appearance_page_devnahian-school-settings #adminmenumain,
 			body.appearance_page_devnahian-school-settings #adminmenuback,
@@ -291,41 +205,416 @@ if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
 			body.appearance_page_devnahian-school-settings.folded #wpcontent {
 				margin-left: 36px !important;
 			}
-			body.appearance_page_devnahian-school-settings .dnt-ss-wrap {
+			.dnt-ss-wrap {
 				position: relative !important;
-				left: auto !important;
-				right: auto !important;
-				margin: 12px 18px 0 0 !important;
-				max-width: 100% !important;
-				box-sizing: border-box !important;
-			}
-			.dnt-ss-shell {
-				max-width: 100%;
-				overflow-x: hidden;
-			}
-			.dnt-tab-section {
-				background: #fff;
-				border: 1px solid #c3c4c7;
-				border-top: 0;
-				padding: 14px 20px;
+				margin: 18px 20px 30px 0 !important;
+				max-width: 1120px !important;
+				font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, sans-serif;
 				box-sizing: border-box;
 			}
-			.dnt-tab-section .form-table th {
+			.dnt-ss-hero {
+				background: linear-gradient(135deg, #006a4e 0%, #047857 100%);
+				color: #ffffff;
+				border-radius: 12px;
+				padding: 22px 26px;
+				margin-bottom: 20px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 16px;
+				flex-wrap: wrap;
+				box-shadow: 0 6px 18px rgba(0, 106, 78, 0.16);
+			}
+			.dnt-ss-hero-left {
+				display: flex;
+				align-items: center;
+				gap: 14px;
+			}
+			.dnt-ss-hero-icon {
+				width: 46px;
+				height: 46px;
+				border-radius: 10px;
+				background: rgba(255, 255, 255, 0.16);
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				flex-shrink: 0;
+			}
+			.dnt-ss-hero-icon .dashicons {
+				font-size: 24px;
+				width: 24px;
+				height: 24px;
+				color: #ffffff;
+				margin: 0;
+				line-height: 1;
+			}
+			.dnt-ss-hero h1 {
+				margin: 0 0 4px 0 !important;
+				padding: 0 !important;
+				color: #ffffff !important;
+				font-size: 20px !important;
+				font-weight: 700 !important;
+				line-height: 1.25 !important;
+			}
+			.dnt-ss-hero p {
+				margin: 0;
+				color: rgba(255, 255, 255, 0.88);
+				font-size: 13px;
+			}
+			.dnt-ss-badge {
+				background: rgba(255, 255, 255, 0.18);
+				border: 1px solid rgba(255, 255, 255, 0.28);
+				color: #ffffff;
+				padding: 6px 14px;
+				border-radius: 999px;
+				font-size: 12px;
+				font-weight: 600;
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+			}
+			.dnt-ss-badge .dashicons {
+				font-size: 15px;
+				width: 15px;
+				height: 15px;
+				line-height: 1;
+				margin: 0;
+			}
+			.dnt-ss-tabs {
+				display: flex;
+				gap: 8px;
+				flex-wrap: wrap;
+				margin-bottom: 18px;
+			}
+			.dnt-ss-tab-btn {
+				background: #ffffff;
+				border: 1px solid #cbd5e1;
+				border-radius: 8px;
+				padding: 10px 18px;
+				font-size: 13px;
+				font-weight: 600;
+				color: #334155;
+				text-decoration: none;
+				display: inline-flex;
+				align-items: center;
+				gap: 7px;
+				line-height: 1.2;
+				cursor: pointer;
+				transition: all 0.2s ease;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+			}
+			.dnt-ss-tab-btn .dashicons {
+				font-size: 16px;
+				width: 16px;
+				height: 16px;
+				line-height: 1;
+				margin: 0;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				flex-shrink: 0;
+			}
+			.dnt-ss-tab-btn:hover {
+				background: #f8fafc;
+				border-color: #94a3b8;
+				color: #0f172a;
+			}
+			.dnt-ss-tab-btn.is-active {
+				background: #006a4e;
+				border-color: #005a42;
+				color: #ffffff;
+				box-shadow: 0 3px 8px rgba(0, 106, 78, 0.2);
+			}
+			.dnt-ss-card {
+				background: #ffffff;
+				border: 1px solid #e2e8f0;
+				border-radius: 10px;
+				padding: 22px 24px;
+				margin-bottom: 18px;
+				box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+			}
+			.dnt-ss-card-title {
+				margin: 0 0 16px 0;
+				padding-bottom: 12px;
+				border-bottom: 1px solid #f1f5f9;
+				font-size: 15px;
+				font-weight: 700;
+				color: #0f172a;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+			}
+			.dnt-ss-card-title .dashicons {
+				color: #006a4e;
+				font-size: 18px;
+				width: 18px;
+				height: 18px;
+				line-height: 1;
+				margin: 0;
+			}
+			.dnt-ss-grid-2 {
+				display: grid;
+				grid-template-columns: 1fr 1fr;
+				gap: 18px;
+			}
+			.dnt-ss-lang-box {
+				background: #f8fafc;
+				border: 1px solid #e2e8f0;
+				border-radius: 8px;
+				padding: 16px;
+			}
+			.dnt-ss-lang-pill {
+				display: inline-flex;
+				align-items: center;
+				gap: 5px;
+				font-size: 11px;
+				font-weight: 700;
+				padding: 3px 10px;
+				border-radius: 999px;
+				margin-bottom: 12px;
+				line-height: 1.3;
+			}
+			.dnt-ss-lang-bn {
+				background: #dcfce7;
+				color: #166534;
+			}
+			.dnt-ss-lang-en {
+				background: #dbeafe;
+				color: #1e40af;
+			}
+			.dnt-ss-field {
+				margin-bottom: 14px;
+			}
+			.dnt-ss-field:last-child {
+				margin-bottom: 0;
+			}
+			.dnt-ss-field label {
+				display: block;
+				font-weight: 600;
+				font-size: 13px;
+				color: #334155;
+				margin-bottom: 6px;
+			}
+			.dnt-ss-field input[type="text"],
+			.dnt-ss-field input[type="email"],
+			.dnt-ss-field input[type="url"],
+			.dnt-ss-field textarea {
+				width: 100%;
+				border: 1px solid #cbd5e1;
+				border-radius: 6px;
+				padding: 9px 12px;
+				font-size: 13px;
+				color: #1e293b;
+				background: #ffffff;
+				box-sizing: border-box;
+				transition: border-color 0.2s, box-shadow 0.2s;
+			}
+			.dnt-ss-field input:focus,
+			.dnt-ss-field textarea:focus {
+				border-color: #006a4e;
+				box-shadow: 0 0 0 1px #006a4e;
+				outline: none;
+			}
+			.dnt-ss-media-box {
+				display: flex;
+				align-items: center;
+				gap: 18px;
+				flex-wrap: wrap;
+				background: #f8fafc;
+				border: 1px solid #e2e8f0;
+				border-radius: 8px;
+				padding: 16px;
+			}
+			.dnt-ss-media-preview {
 				width: 210px;
-				padding: 14px 10px 14px 0;
+				height: 105px;
+				border: 2px dashed #cbd5e1;
+				border-radius: 8px;
+				background: #ffffff;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				overflow: hidden;
+				color: #64748b;
+				font-size: 12px;
+				text-align: center;
+				padding: 8px;
+				box-sizing: border-box;
 			}
-			.dnt-tab-section .form-table td {
-				padding: 10px 0;
+			.dnt-ss-media-preview img {
+				max-width: 100%;
+				max-height: 100%;
+				object-fit: contain;
+				display: block;
 			}
-			.dnt-media-preview {
+			.dnt-ss-media-preview.is-cover img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				border-radius: 4px;
+			}
+			.dnt-ss-media-controls {
+				flex: 1;
+				min-width: 250px;
+			}
+			.dnt-ss-btn-group {
+				display: flex;
+				align-items: center;
+				gap: 10px;
 				margin-top: 10px;
+				flex-wrap: wrap;
 			}
-			.dnt-media-preview img {
-				max-height: 90px;
-				width: auto;
-				border: 1px solid #dcdcde;
-				padding: 3px;
-				background: #fff;
+			.dnt-ss-wrap .button.dnt-ss-btn-primary,
+			.dnt-ss-wrap .button.dnt-ss-btn-danger,
+			.dnt-ss-wrap .button.dnt-ss-submit-btn {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 6px;
+				min-height: 36px;
+				padding: 6px 16px;
+				font-size: 13px;
+				font-weight: 600;
+				line-height: 1.2;
+				border-radius: 6px;
+				box-shadow: none;
+				transition: all 0.2s ease;
+			}
+			.dnt-ss-wrap .button.dnt-ss-btn-primary .dashicons,
+			.dnt-ss-wrap .button.dnt-ss-btn-danger .dashicons,
+			.dnt-ss-wrap .button.dnt-ss-submit-btn .dashicons {
+				font-size: 16px;
+				width: 16px;
+				height: 16px;
+				line-height: 1;
+				margin: 0;
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				flex-shrink: 0;
+			}
+			.dnt-ss-wrap .button.dnt-ss-btn-primary,
+			.dnt-ss-wrap .button.dnt-ss-submit-btn {
+				background: #006a4e;
+				border-color: #005a42;
+				color: #ffffff;
+			}
+			.dnt-ss-wrap .button.dnt-ss-btn-primary:hover,
+			.dnt-ss-wrap .button.dnt-ss-btn-primary:focus,
+			.dnt-ss-wrap .button.dnt-ss-submit-btn:hover,
+			.dnt-ss-wrap .button.dnt-ss-submit-btn:focus {
+				background: #00543e;
+				border-color: #004734;
+				color: #ffffff;
+			}
+			.dnt-ss-wrap .button.dnt-ss-submit-btn {
+				min-height: 42px;
+				padding: 8px 24px;
+				font-size: 14px;
+			}
+			.dnt-ss-wrap .button.dnt-ss-btn-danger {
+				color: #dc2626;
+				border-color: #fecaca;
+				background: #fef2f2;
+			}
+			.dnt-ss-wrap .button.dnt-ss-btn-danger:hover,
+			.dnt-ss-wrap .button.dnt-ss-btn-danger:focus {
+				background: #fee2e2;
+				border-color: #fca5a5;
+				color: #b91c1c;
+			}
+			.dnt-ss-page-accordion {
+				border: 1px solid #e2e8f0;
+				border-radius: 8px;
+				margin-bottom: 12px;
+				overflow: hidden;
+				background: #ffffff;
+			}
+			.dnt-ss-page-accordion:last-child {
+				margin-bottom: 0;
+			}
+			.dnt-ss-page-head {
+				width: 100%;
+				background: #f8fafc;
+				border: none;
+				border-bottom: 1px solid transparent;
+				padding: 13px 18px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 12px;
+				cursor: pointer;
+				text-align: left;
+				transition: background 0.2s ease;
+			}
+			.dnt-ss-page-head:hover {
+				background: #f1f5f9;
+			}
+			.dnt-ss-page-head.is-open {
+				background: #ecfdf5;
+				border-bottom-color: #d1fae5;
+			}
+			.dnt-ss-page-head-title {
+				display: flex;
+				align-items: center;
+				gap: 10px;
+				font-weight: 700;
+				font-size: 14px;
+				color: #0f172a;
+			}
+			.dnt-ss-page-head-title .dashicons {
+				color: #006a4e;
+				font-size: 17px;
+				width: 17px;
+				height: 17px;
+				line-height: 1;
+				margin: 0;
+			}
+			.dnt-ss-page-slug {
+				font-size: 11px;
+				font-weight: 600;
+				color: #64748b;
+				background: #e2e8f0;
+				padding: 2px 8px;
+				border-radius: 4px;
+			}
+			.dnt-ss-page-status {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 12px;
+				color: #475569;
+			}
+			.dnt-ss-page-status .dashicons {
+				font-size: 18px;
+				width: 18px;
+				height: 18px;
+				line-height: 1;
+				margin: 0;
+				transition: transform 0.2s ease;
+			}
+			.dnt-ss-page-head.is-open .dnt-ss-page-status .dashicons {
+				transform: rotate(180deg);
+			}
+			.dnt-ss-page-body {
+				display: none;
+				padding: 18px;
+				background: #ffffff;
+			}
+			.dnt-ss-footer-bar {
+				background: #ffffff;
+				border: 1px solid #e2e8f0;
+				border-radius: 10px;
+				padding: 16px 24px;
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				flex-wrap: wrap;
+				gap: 12px;
+			}
+			.dnt-ss-footer-hint {
+				color: #64748b;
+				font-size: 12px;
 			}
 			@media screen and (max-width: 782px) {
 				body.appearance_page_devnahian-school-settings {
@@ -337,58 +626,529 @@ if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
 					padding-left: 10px !important;
 					padding-right: 10px !important;
 				}
-				.dnt-tab-section .form-table th {
-					width: 100%;
-					display: block;
-					padding-bottom: 4px;
-				}
-				.dnt-tab-section .form-table td {
-					width: 100%;
-					display: block;
+				.dnt-ss-grid-2 {
+					grid-template-columns: 1fr;
 				}
 			}
-		</style>
+		';
+		wp_add_inline_style( 'wp-admin', $admin_css );
 
-		<script>
+		$media_title = esc_js( __( 'ছবি নির্বাচন করুন', 'devnahian-school-website' ) );
+		$media_btn   = esc_js( __( 'ছবি ব্যবহার করুন', 'devnahian-school-website' ) );
+		$no_img_text = esc_js( __( 'কোনো ছবি নির্বাচিত নেই', 'devnahian-school-website' ) );
+
+		$admin_js = "
 			jQuery(document).ready(function($) {
-				$('.dnt-nav-tabs .nav-tab').on('click', function(e) {
+				$('.dnt-ss-tab-btn').on('click', function(e) {
 					e.preventDefault();
 					var tab = $(this).data('tab');
-					$('.dnt-nav-tabs .nav-tab').removeClass('nav-tab-active');
-					$(this).addClass('nav-tab-active');
+					$('.dnt-ss-tab-btn').removeClass('is-active');
+					$(this).addClass('is-active');
 					$('.dnt-tab-section').hide();
-					$('.dnt-tab-section[data-section="' + tab + '"]').show();
+					$('.dnt-tab-section[data-section=\"' + tab + '\"]').fadeIn(150);
 				});
 
-				$('.dnt-media-btn').on('click', function(e) {
+				$(document).on('click', '.dnt-ss-page-head', function(e) {
+					e.preventDefault();
+					var head = $(this);
+					var body = head.next('.dnt-ss-page-body');
+					head.toggleClass('is-open');
+					body.slideToggle(180);
+				});
+
+				$(document).on('click', '.dnt-media-btn', function(e) {
 					e.preventDefault();
 					if (typeof wp === 'undefined' || !wp.media) {
 						return;
 					}
 					var btn = $(this);
 					var input = $(btn.data('target'));
-					var preview = btn.siblings('.dnt-media-preview');
+					var preview = $(btn.data('preview'));
+					var removeBtn = $(btn.data('remove'));
 					var frame = wp.media({
-						title: '<?php echo esc_js( __( 'ছবি নির্বাচন করুন', 'devnahian-school-website' ) ); ?>',
-						button: { text: '<?php echo esc_js( __( 'ব্যবহার করুন', 'devnahian-school-website' ) ); ?>' },
+						title: '" . $media_title . "',
+						button: { text: '" . $media_btn . "' },
+						library: { type: 'image' },
 						multiple: false
 					});
 					frame.on('select', function() {
 						var att = frame.state().get('selection').first().toJSON();
 						if (att && att.url) {
-							input.val(att.url).trigger('change');
+							input.val(att.url);
+							preview.html('<img src=\"' + att.url + '\" alt=\"\">');
+							removeBtn.css('display', 'inline-flex');
 						}
 					});
 					frame.open();
 				});
 
-				$('.dnt-media-input').on('input change', function() {
-					var url = $.trim($(this).val());
-					var preview = $(this).siblings('.dnt-media-preview');
-					preview.html(url ? '<img src="' + url + '" alt="">' : '');
+				$(document).on('click', '.dnt-media-remove-btn', function(e) {
+					e.preventDefault();
+					var btn = $(this);
+					var input = $(btn.data('target'));
+					var preview = $(btn.data('preview'));
+					input.val('');
+					preview.html('<span>" . $no_img_text . "</span>');
+					btn.hide();
 				});
 			});
-		</script>
+		";
+		wp_add_inline_script( 'jquery', $admin_js );
+	}
+	add_action( 'admin_enqueue_scripts', 'devnahian_enqueue_school_settings_assets' );
+}
+
+if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
+	/**
+	 * Render the Appearance -> School Settings admin page.
+	 */
+	function devnahian_render_appearance_school_settings_page() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have sufficient permissions to access this page.', 'devnahian-school-website' ) );
+		}
+
+		$updated = false;
+		$error   = '';
+
+		$req_method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+		if ( 'POST' === $req_method && isset( $_POST['devnahian_save_theme_school_settings'] ) ) {
+			$nonce = isset( $_POST['devnahian_theme_school_nonce'] ) ? sanitize_text_field( wp_unslash( $_POST['devnahian_theme_school_nonce'] ) ) : '';
+			if ( empty( $nonce ) || ! wp_verify_nonce( $nonce, 'devnahian_theme_school_settings_action' ) ) {
+				wp_die( esc_html__( 'Security check failed.', 'devnahian-school-website' ) );
+			}
+
+			$school_name_bn = isset( $_POST['school_name_bn'] ) ? sanitize_text_field( wp_unslash( $_POST['school_name_bn'] ) ) : '';
+			$school_name_en = isset( $_POST['school_name_en'] ) ? sanitize_text_field( wp_unslash( $_POST['school_name_en'] ) ) : '';
+
+			if ( '' === $school_name_bn && '' === $school_name_en ) {
+				$error = __( 'প্রতিষ্ঠানের নাম (বাংলা অথবা ইংরেজি) খালি রাখা যাবে না।', 'devnahian-school-website' );
+			} else {
+				$clean_page_breadcrumbs = array();
+				if ( isset( $_POST['page_breadcrumbs'] ) && is_array( $_POST['page_breadcrumbs'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+					foreach ( wp_unslash( $_POST['page_breadcrumbs'] ) as $pid_raw => $bc_row ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+						$pid = absint( $pid_raw );
+						if ( ! $pid || ! is_array( $bc_row ) ) {
+							continue;
+						}
+						$bg_url   = isset( $bc_row['bg_url'] ) ? esc_url_raw( (string) $bc_row['bg_url'] ) : '';
+						$title_bn = isset( $bc_row['title_bn'] ) ? sanitize_text_field( (string) $bc_row['title_bn'] ) : '';
+						$title_en = isset( $bc_row['title_en'] ) ? sanitize_text_field( (string) $bc_row['title_en'] ) : '';
+						$label_bn = isset( $bc_row['label_bn'] ) ? sanitize_text_field( (string) $bc_row['label_bn'] ) : '';
+						$label_en = isset( $bc_row['label_en'] ) ? sanitize_text_field( (string) $bc_row['label_en'] ) : '';
+
+						if ( '' !== $bg_url || '' !== $title_bn || '' !== $title_en || '' !== $label_bn || '' !== $label_en ) {
+							$clean_page_breadcrumbs[ $pid ] = array(
+								'bg_url'   => $bg_url,
+								'title_bn' => $title_bn,
+								'title_en' => $title_en,
+								'label_bn' => $label_bn,
+								'label_en' => $label_en,
+							);
+						}
+					}
+				}
+
+				$new_settings = array(
+					'school_name_bn'    => $school_name_bn,
+					'school_name_en'    => $school_name_en,
+					'school_tagline_bn' => isset( $_POST['school_tagline_bn'] ) ? sanitize_text_field( wp_unslash( $_POST['school_tagline_bn'] ) ) : '',
+					'school_tagline_en' => isset( $_POST['school_tagline_en'] ) ? sanitize_text_field( wp_unslash( $_POST['school_tagline_en'] ) ) : '',
+					'about_text_bn'     => isset( $_POST['about_text_bn'] ) ? sanitize_textarea_field( wp_unslash( $_POST['about_text_bn'] ) ) : '',
+					'about_text_en'     => isset( $_POST['about_text_en'] ) ? sanitize_textarea_field( wp_unslash( $_POST['about_text_en'] ) ) : '',
+					'phone_bn'          => isset( $_POST['phone_bn'] ) ? sanitize_text_field( wp_unslash( $_POST['phone_bn'] ) ) : '',
+					'phone_en'          => isset( $_POST['phone_en'] ) ? sanitize_text_field( wp_unslash( $_POST['phone_en'] ) ) : '',
+					'hotline_bn'        => isset( $_POST['hotline_bn'] ) ? sanitize_text_field( wp_unslash( $_POST['hotline_bn'] ) ) : '',
+					'hotline_en'        => isset( $_POST['hotline_en'] ) ? sanitize_text_field( wp_unslash( $_POST['hotline_en'] ) ) : '',
+					'email'             => isset( $_POST['email'] ) ? sanitize_email( wp_unslash( $_POST['email'] ) ) : '',
+					'secondary_email'   => isset( $_POST['secondary_email'] ) ? sanitize_email( wp_unslash( $_POST['secondary_email'] ) ) : '',
+					'address_bn'        => isset( $_POST['address_bn'] ) ? sanitize_textarea_field( wp_unslash( $_POST['address_bn'] ) ) : '',
+					'address_en'        => isset( $_POST['address_en'] ) ? sanitize_textarea_field( wp_unslash( $_POST['address_en'] ) ) : '',
+					'office_hours_bn'   => isset( $_POST['office_hours_bn'] ) ? sanitize_textarea_field( wp_unslash( $_POST['office_hours_bn'] ) ) : '',
+					'office_hours_en'   => isset( $_POST['office_hours_en'] ) ? sanitize_textarea_field( wp_unslash( $_POST['office_hours_en'] ) ) : '',
+					'map_embed_url'     => isset( $_POST['map_embed_url'] ) ? esc_url_raw( wp_unslash( $_POST['map_embed_url'] ) ) : '',
+					'logo_url'          => isset( $_POST['logo_url'] ) ? esc_url_raw( wp_unslash( $_POST['logo_url'] ) ) : '',
+					'facebook_url'      => isset( $_POST['facebook_url'] ) ? esc_url_raw( wp_unslash( $_POST['facebook_url'] ) ) : '',
+					'youtube_url'       => isset( $_POST['youtube_url'] ) ? esc_url_raw( wp_unslash( $_POST['youtube_url'] ) ) : '',
+					'twitter_url'       => isset( $_POST['twitter_url'] ) ? esc_url_raw( wp_unslash( $_POST['twitter_url'] ) ) : '',
+					'copyright_text_bn' => isset( $_POST['copyright_text_bn'] ) ? sanitize_text_field( wp_unslash( $_POST['copyright_text_bn'] ) ) : '',
+					'copyright_text_en' => isset( $_POST['copyright_text_en'] ) ? sanitize_text_field( wp_unslash( $_POST['copyright_text_en'] ) ) : '',
+					'page_breadcrumbs'  => $clean_page_breadcrumbs,
+				);
+
+				update_option( 'devnahian_theme_school_settings', $new_settings );
+				$updated = true;
+			}
+		}
+
+		$settings         = devnahian_get_theme_school_settings();
+		$page_breadcrumbs = isset( $settings['page_breadcrumbs'] ) && is_array( $settings['page_breadcrumbs'] ) ? $settings['page_breadcrumbs'] : array();
+		$all_pages        = get_pages(
+			array(
+				'sort_column' => 'menu_order,post_title',
+				'sort_order'  => 'ASC',
+				'post_status' => array( 'publish', 'draft', 'private' ),
+			)
+		);
+		?>
+		<div class="wrap dnt-ss-wrap">
+
+			<!-- HERO HEADER -->
+			<div class="dnt-ss-hero">
+				<div class="dnt-ss-hero-left">
+					<div class="dnt-ss-hero-icon">
+						<span class="dashicons dashicons-welcome-learn-more"></span>
+					</div>
+					<div>
+						<h1><?php esc_html_e( 'প্রতিষ্ঠান সেটিংস (School Settings)', 'devnahian-school-website' ); ?></h1>
+						<p><?php esc_html_e( 'ওয়েবসাইটের হেডার, ফুটার, যোগাযোগ, লোগো এবং পেইজভিত্তিক ব্রেডক্রাম্ব এখান থেকে পরিচালনা করুন।', 'devnahian-school-website' ); ?></p>
+					</div>
+				</div>
+				<span class="dnt-ss-badge">
+					<span class="dashicons dashicons-translation"></span>
+					<span><?php esc_html_e( 'Bilingual: বাংলা & English', 'devnahian-school-website' ); ?></span>
+				</span>
+			</div>
+
+			<?php if ( '' !== $error ) : ?>
+				<div class="notice notice-error is-dismissible">
+					<p><?php echo esc_html( $error ); ?></p>
+				</div>
+			<?php elseif ( $updated ) : ?>
+				<div class="notice notice-success is-dismissible">
+					<p><?php esc_html_e( 'স্কুল সেটিংস সফলভাবে সংরক্ষণ করা হয়েছে।', 'devnahian-school-website' ); ?></p>
+				</div>
+			<?php endif; ?>
+
+			<!-- NAVIGATION TABS -->
+			<div class="dnt-ss-tabs">
+				<button type="button" class="dnt-ss-tab-btn is-active" data-tab="general">
+					<span class="dashicons dashicons-admin-home"></span>
+					<span><?php esc_html_e( 'মৌলিক তথ্য', 'devnahian-school-website' ); ?></span>
+				</button>
+				<button type="button" class="dnt-ss-tab-btn" data-tab="contact">
+					<span class="dashicons dashicons-phone"></span>
+					<span><?php esc_html_e( 'যোগাযোগ ও ঠিকানা', 'devnahian-school-website' ); ?></span>
+				</button>
+				<button type="button" class="dnt-ss-tab-btn" data-tab="media">
+					<span class="dashicons dashicons-format-image"></span>
+					<span><?php esc_html_e( 'লোগো', 'devnahian-school-website' ); ?></span>
+				</button>
+				<button type="button" class="dnt-ss-tab-btn" data-tab="pages">
+					<span class="dashicons dashicons-admin-page"></span>
+					<span><?php esc_html_e( 'পেইজেস (Pages)', 'devnahian-school-website' ); ?></span>
+				</button>
+				<button type="button" class="dnt-ss-tab-btn" data-tab="social">
+					<span class="dashicons dashicons-share"></span>
+					<span><?php esc_html_e( 'সোশ্যাল ও ফুটার', 'devnahian-school-website' ); ?></span>
+				</button>
+			</div>
+
+			<form method="post" action="">
+				<?php wp_nonce_field( 'devnahian_theme_school_settings_action', 'devnahian_theme_school_nonce' ); ?>
+
+				<!-- TAB 1: GENERAL INFO -->
+				<div class="dnt-tab-section" data-section="general">
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-building"></span>
+							<span><?php esc_html_e( 'প্রতিষ্ঠানের পরিচিতি ও স্লোগান', 'devnahian-school-website' ); ?></span>
+						</h3>
+						<div class="dnt-ss-grid-2">
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_school_name_bn"><?php esc_html_e( 'প্রতিষ্ঠানের নাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_school_name_bn" name="school_name_bn" value="<?php echo esc_attr( $settings['school_name_bn'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_school_tagline_bn"><?php esc_html_e( 'ট্যাগলাইন / স্লোগান (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_school_tagline_bn" name="school_tagline_bn" value="<?php echo esc_attr( $settings['school_tagline_bn'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_about_text_bn"><?php esc_html_e( 'আমাদের সম্পর্কে — ফুটার (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_about_text_bn" name="about_text_bn" rows="4"><?php echo esc_textarea( $settings['about_text_bn'] ); ?></textarea>
+								</div>
+							</div>
+
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_school_name_en"><?php esc_html_e( 'Institution Name (English)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_school_name_en" name="school_name_en" value="<?php echo esc_attr( $settings['school_name_en'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_school_tagline_en"><?php esc_html_e( 'Tagline / Slogan (English)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_school_tagline_en" name="school_tagline_en" value="<?php echo esc_attr( $settings['school_tagline_en'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_about_text_en"><?php esc_html_e( 'About Us — Footer (English)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_about_text_en" name="about_text_en" rows="4"><?php echo esc_textarea( $settings['about_text_en'] ); ?></textarea>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- TAB 2: CONTACT & ADDRESS -->
+				<div class="dnt-tab-section" data-section="contact" style="display:none;">
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-email-alt"></span>
+							<span><?php esc_html_e( 'ইমেইল ও গুগল ম্যাপ (Common)', 'devnahian-school-website' ); ?></span>
+						</h3>
+						<div class="dnt-ss-grid-2">
+							<div class="dnt-ss-field">
+								<label for="dnt_email"><?php esc_html_e( 'প্রাথমিক ইমেইল (Primary Email)', 'devnahian-school-website' ); ?></label>
+								<input type="email" id="dnt_email" name="email" value="<?php echo esc_attr( $settings['email'] ); ?>">
+							</div>
+							<div class="dnt-ss-field">
+								<label for="dnt_secondary_email"><?php esc_html_e( 'অতিরিক্ত ইমেইল (Secondary Email)', 'devnahian-school-website' ); ?></label>
+								<input type="email" id="dnt_secondary_email" name="secondary_email" value="<?php echo esc_attr( $settings['secondary_email'] ); ?>">
+							</div>
+						</div>
+						<div class="dnt-ss-field" style="margin-top: 14px;">
+							<label for="dnt_map_embed_url"><?php esc_html_e( 'Google Map Embed URL (Contact পেজের ম্যাপের জন্য)', 'devnahian-school-website' ); ?></label>
+							<input type="url" id="dnt_map_embed_url" name="map_embed_url" value="<?php echo esc_url( $settings['map_embed_url'] ); ?>">
+						</div>
+					</div>
+
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-location"></span>
+							<span><?php esc_html_e( 'ফোন, হটলাইন, ঠিকানা ও অফিস সময়সূচি (বাংলা ও English)', 'devnahian-school-website' ); ?></span>
+						</h3>
+						<div class="dnt-ss-grid-2">
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_phone_bn"><?php esc_html_e( 'ফোন নম্বর — টপবার ও কন্টাক্ট (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_phone_bn" name="phone_bn" value="<?php echo esc_attr( $settings['phone_bn'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_hotline_bn"><?php esc_html_e( 'হটলাইন — ফুটার (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_hotline_bn" name="hotline_bn" value="<?php echo esc_attr( $settings['hotline_bn'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_address_bn"><?php esc_html_e( 'প্রতিষ্ঠানের ঠিকানা (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_address_bn" name="address_bn" rows="3"><?php echo esc_textarea( $settings['address_bn'] ); ?></textarea>
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_office_hours_bn"><?php esc_html_e( 'অফিস সময়সূচি (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_office_hours_bn" name="office_hours_bn" rows="2"><?php echo esc_textarea( $settings['office_hours_bn'] ); ?></textarea>
+								</div>
+							</div>
+
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_phone_en"><?php esc_html_e( 'Phone Number — Topbar & Contact (English)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_phone_en" name="phone_en" value="<?php echo esc_attr( $settings['phone_en'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_hotline_en"><?php esc_html_e( 'Hotline — Footer (English)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_hotline_en" name="hotline_en" value="<?php echo esc_attr( $settings['hotline_en'] ); ?>">
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_address_en"><?php esc_html_e( 'Institution Address (English)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_address_en" name="address_en" rows="3"><?php echo esc_textarea( $settings['address_en'] ); ?></textarea>
+								</div>
+								<div class="dnt-ss-field">
+									<label for="dnt_office_hours_en"><?php esc_html_e( 'Office Hours (English)', 'devnahian-school-website' ); ?></label>
+									<textarea id="dnt_office_hours_en" name="office_hours_en" rows="2"><?php echo esc_textarea( $settings['office_hours_en'] ); ?></textarea>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- TAB 3: LOGO ONLY -->
+				<div class="dnt-tab-section" data-section="media" style="display:none;">
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-images-alt2"></span>
+							<span><?php esc_html_e( 'প্রতিষ্ঠানের লোগো (School Logo)', 'devnahian-school-website' ); ?></span>
+						</h3>
+
+						<div class="dnt-ss-field">
+							<label for="dnt_logo_url"><?php esc_html_e( 'স্কুল লোগো (School Logo)', 'devnahian-school-website' ); ?></label>
+							<div class="dnt-ss-media-box">
+								<div class="dnt-ss-media-preview" id="dnt_logo_preview">
+									<?php if ( ! empty( $settings['logo_url'] ) ) : ?>
+										<img src="<?php echo esc_url( $settings['logo_url'] ); ?>" alt="<?php esc_attr_e( 'Logo Preview', 'devnahian-school-website' ); ?>">
+									<?php else : ?>
+										<span><?php esc_html_e( 'কোনো ছবি নির্বাচিত নেই', 'devnahian-school-website' ); ?></span>
+									<?php endif; ?>
+								</div>
+								<div class="dnt-ss-media-controls">
+									<input type="url" id="dnt_logo_url" name="logo_url" value="<?php echo esc_url( $settings['logo_url'] ); ?>" readonly>
+									<div class="dnt-ss-btn-group">
+										<button type="button" class="button dnt-ss-btn-primary dnt-media-btn" data-target="#dnt_logo_url" data-preview="#dnt_logo_preview" data-remove="#dnt_logo_remove">
+											<span class="dashicons dashicons-upload"></span>
+											<span><?php esc_html_e( 'লোগো নির্বাচন / আপলোড করুন', 'devnahian-school-website' ); ?></span>
+										</button>
+										<button type="button" class="button dnt-ss-btn-danger dnt-media-remove-btn" id="dnt_logo_remove" data-target="#dnt_logo_url" data-preview="#dnt_logo_preview" style="<?php echo empty( $settings['logo_url'] ) ? 'display:none;' : ''; ?>">
+											<span class="dashicons dashicons-trash"></span>
+											<span><?php esc_html_e( 'ছবি সরান', 'devnahian-school-website' ); ?></span>
+										</button>
+									</div>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- TAB 4: DYNAMIC PAGES BREADCRUMB SETTINGS -->
+				<div class="dnt-tab-section" data-section="pages" style="display:none;">
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-admin-page"></span>
+							<span><?php esc_html_e( 'সকল পেইজের ব্রেডক্রাম্ব সেটিংস (বাংলা ও English)', 'devnahian-school-website' ); ?></span>
+						</h3>
+
+						<?php if ( ! empty( $all_pages ) ) : ?>
+							<?php
+							foreach ( $all_pages as $page_obj ) :
+								$pid     = (int) $page_obj->ID;
+								$bc_item = isset( $page_breadcrumbs[ $pid ] ) && is_array( $page_breadcrumbs[ $pid ] ) ? $page_breadcrumbs[ $pid ] : array();
+								$bg_val  = isset( $bc_item['bg_url'] ) ? $bc_item['bg_url'] : '';
+								$t_bn    = isset( $bc_item['title_bn'] ) ? $bc_item['title_bn'] : '';
+								$t_en    = isset( $bc_item['title_en'] ) ? $bc_item['title_en'] : '';
+								$l_bn    = isset( $bc_item['label_bn'] ) ? $bc_item['label_bn'] : '';
+								$l_en    = isset( $bc_item['label_en'] ) ? $bc_item['label_en'] : '';
+								$has_cfg = ( '' !== $bg_val || '' !== $t_bn || '' !== $t_en || '' !== $l_bn || '' !== $l_en );
+								?>
+								<div class="dnt-ss-page-accordion">
+									<button type="button" class="dnt-ss-page-head">
+										<span class="dnt-ss-page-head-title">
+											<span class="dashicons dashicons-media-default"></span>
+											<span><?php echo esc_html( $page_obj->post_title ); ?></span>
+											<span class="dnt-ss-page-slug">/<?php echo esc_html( $page_obj->post_name ); ?></span>
+										</span>
+										<span class="dnt-ss-page-status">
+											<?php if ( $has_cfg ) : ?>
+												<span style="color:#006a4e;font-weight:600;"><?php esc_html_e( 'কনফিগার করা আছে', 'devnahian-school-website' ); ?></span>
+											<?php endif; ?>
+											<span class="dashicons dashicons-arrow-down-alt2"></span>
+										</span>
+									</button>
+
+									<div class="dnt-ss-page-body">
+										<div class="dnt-ss-field">
+											<label><?php esc_html_e( 'ব্রেডক্রাম্ব ব্যাকগ্রাউন্ড ছবি (Breadcrumb Background Image)', 'devnahian-school-website' ); ?></label>
+											<div class="dnt-ss-media-box">
+												<div class="dnt-ss-media-preview is-cover" id="dnt_pg_prev_<?php echo esc_attr( $pid ); ?>">
+													<?php if ( '' !== $bg_val ) : ?>
+														<img src="<?php echo esc_url( $bg_val ); ?>" alt="">
+													<?php else : ?>
+														<span><?php esc_html_e( 'কোনো ছবি নির্বাচিত নেই', 'devnahian-school-website' ); ?></span>
+													<?php endif; ?>
+												</div>
+												<div class="dnt-ss-media-controls">
+													<input type="url" id="dnt_pg_bg_<?php echo esc_attr( $pid ); ?>" name="page_breadcrumbs[<?php echo esc_attr( $pid ); ?>][bg_url]" value="<?php echo esc_url( $bg_val ); ?>" readonly>
+													<div class="dnt-ss-btn-group">
+														<button type="button" class="button dnt-ss-btn-primary dnt-media-btn" data-target="#dnt_pg_bg_<?php echo esc_attr( $pid ); ?>" data-preview="#dnt_pg_prev_<?php echo esc_attr( $pid ); ?>" data-remove="#dnt_pg_rem_<?php echo esc_attr( $pid ); ?>">
+															<span class="dashicons dashicons-upload"></span>
+															<span><?php esc_html_e( 'ছবি নির্বাচন / আপলোড করুন', 'devnahian-school-website' ); ?></span>
+														</button>
+														<button type="button" class="button dnt-ss-btn-danger dnt-media-remove-btn" id="dnt_pg_rem_<?php echo esc_attr( $pid ); ?>" data-target="#dnt_pg_bg_<?php echo esc_attr( $pid ); ?>" data-preview="#dnt_pg_prev_<?php echo esc_attr( $pid ); ?>" style="<?php echo '' === $bg_val ? 'display:none;' : ''; ?>">
+															<span class="dashicons dashicons-trash"></span>
+															<span><?php esc_html_e( 'ছবি সরান', 'devnahian-school-website' ); ?></span>
+														</button>
+													</div>
+												</div>
+											</div>
+										</div>
+
+										<div class="dnt-ss-grid-2" style="margin-top: 16px;">
+											<div class="dnt-ss-lang-box">
+												<span class="dnt-ss-lang-pill dnt-ss-lang-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+												<div class="dnt-ss-field">
+													<label for="dnt_pg_tbn_<?php echo esc_attr( $pid ); ?>"><?php esc_html_e( 'ব্রেডক্রাম্ব ব্যানার শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+													<input type="text" id="dnt_pg_tbn_<?php echo esc_attr( $pid ); ?>" name="page_breadcrumbs[<?php echo esc_attr( $pid ); ?>][title_bn]" value="<?php echo esc_attr( $t_bn ); ?>">
+												</div>
+												<div class="dnt-ss-field">
+													<label for="dnt_pg_lbn_<?php echo esc_attr( $pid ); ?>"><?php esc_html_e( 'ব্রেডক্রাম্ব পাথ লেবেল (বাংলা)', 'devnahian-school-website' ); ?></label>
+													<input type="text" id="dnt_pg_lbn_<?php echo esc_attr( $pid ); ?>" name="page_breadcrumbs[<?php echo esc_attr( $pid ); ?>][label_bn]" value="<?php echo esc_attr( $l_bn ); ?>">
+												</div>
+											</div>
+
+											<div class="dnt-ss-lang-box">
+												<span class="dnt-ss-lang-pill dnt-ss-lang-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+												<div class="dnt-ss-field">
+													<label for="dnt_pg_ten_<?php echo esc_attr( $pid ); ?>"><?php esc_html_e( 'Breadcrumb Banner Title (English)', 'devnahian-school-website' ); ?></label>
+													<input type="text" id="dnt_pg_ten_<?php echo esc_attr( $pid ); ?>" name="page_breadcrumbs[<?php echo esc_attr( $pid ); ?>][title_en]" value="<?php echo esc_attr( $t_en ); ?>">
+												</div>
+												<div class="dnt-ss-field">
+													<label for="dnt_pg_len_<?php echo esc_attr( $pid ); ?>"><?php esc_html_e( 'Breadcrumb Path Label (English)', 'devnahian-school-website' ); ?></label>
+													<input type="text" id="dnt_pg_len_<?php echo esc_attr( $pid ); ?>" name="page_breadcrumbs[<?php echo esc_attr( $pid ); ?>][label_en]" value="<?php echo esc_attr( $l_en ); ?>">
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+							<?php endforeach; ?>
+						<?php endif; ?>
+					</div>
+				</div>
+
+				<!-- TAB 5: SOCIAL & FOOTER -->
+				<div class="dnt-tab-section" data-section="social" style="display:none;">
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-networking"></span>
+							<span><?php esc_html_e( 'সোশ্যাল মিডিয়া লিংকসমূহ', 'devnahian-school-website' ); ?></span>
+						</h3>
+						<div class="dnt-ss-grid-2">
+							<div class="dnt-ss-field">
+								<label for="dnt_facebook_url"><?php esc_html_e( 'Facebook URL', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_facebook_url" name="facebook_url" value="<?php echo esc_attr( $settings['facebook_url'] ); ?>">
+							</div>
+							<div class="dnt-ss-field">
+								<label for="dnt_youtube_url"><?php esc_html_e( 'YouTube URL', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_youtube_url" name="youtube_url" value="<?php echo esc_attr( $settings['youtube_url'] ); ?>">
+							</div>
+							<div class="dnt-ss-field">
+								<label for="dnt_twitter_url"><?php esc_html_e( 'Twitter / X URL', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_twitter_url" name="twitter_url" value="<?php echo esc_attr( $settings['twitter_url'] ); ?>">
+							</div>
+						</div>
+					</div>
+
+					<div class="dnt-ss-card">
+						<h3 class="dnt-ss-card-title">
+							<span class="dashicons dashicons-editor-aligncenter"></span>
+							<span><?php esc_html_e( 'ফুটার কপিরাইট টেক্সট (বাংলা ও English)', 'devnahian-school-website' ); ?></span>
+						</h3>
+						<div class="dnt-ss-grid-2">
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_copyright_text_bn"><?php esc_html_e( 'কপিরাইট টেক্সট (বাংলা)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_copyright_text_bn" name="copyright_text_bn" value="<?php echo esc_attr( $settings['copyright_text_bn'] ); ?>">
+								</div>
+							</div>
+							<div class="dnt-ss-lang-box">
+								<span class="dnt-ss-lang-pill dnt-ss-lang-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+								<div class="dnt-ss-field">
+									<label for="dnt_copyright_text_en"><?php esc_html_e( 'Copyright Text (English)', 'devnahian-school-website' ); ?></label>
+									<input type="text" id="dnt_copyright_text_en" name="copyright_text_en" value="<?php echo esc_attr( $settings['copyright_text_en'] ); ?>">
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<!-- SAVE BAR -->
+				<div class="dnt-ss-footer-bar">
+					<span class="dnt-ss-footer-hint"><?php esc_html_e( 'পরিবর্তনগুলো সংরক্ষণ করতে ডানপাশের বাটনে ক্লিক করুন।', 'devnahian-school-website' ); ?></span>
+					<button type="submit" name="devnahian_save_theme_school_settings" value="1" class="button dnt-ss-submit-btn">
+						<span class="dashicons dashicons-saved"></span>
+						<span><?php esc_html_e( 'সেটিংস সংরক্ষণ করুন', 'devnahian-school-website' ); ?></span>
+					</button>
+				</div>
+
+			</form>
+		</div>
 		<?php
 	}
 }

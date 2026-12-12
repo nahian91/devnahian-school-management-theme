@@ -1280,3 +1280,24 @@ textarea.dnt-form-control { resize: vertical; min-height: 120px; }
 		padding: 4px 10px;
 	}
 }
+
+:root {
+	--dnt-font-bn: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+	--dnt-font-en: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ডিফল্ট (বাংলা মোড): আগে বাংলা ফন্ট, তারপর ইংরেজি ফন্ট */
+body {
+	font-family: var(--dnt-font-bn), var(--dnt-font-en);
+}
+
+/* ইংরেজি মোড চালু থাকলে ইংরেজি ফন্ট প্রাধান্য পাবে */
+html[lang^="en"] body {
+	font-family: var(--dnt-font-en), var(--dnt-font-bn);
+}
+
+/* ফর্ম ইনপুট, বাটন ও হেডিংয়ের জন্য একই ফন্ট ইনহেরিট নিশ্চিত করা */
+h1, h2, h3, h4, h5, h6,
+p, a, span, li, label, input, textarea, select, button {
+	font-family: inherit;
+}
