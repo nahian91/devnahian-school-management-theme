@@ -17,13 +17,72 @@ if ( ! defined( 'DEVNAHIAN_THEME_VERSION' ) ) {
 }
 
 /**
+ * Handle Language Switcher Request (?lang=bn or ?lang=en) & Persist via Cookie.
+ */
+add_action(
+	'init',
+	function () {
+		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
+				setcookie( 'dnt_active_lang', $req_lang, time() + ( 30 * DAY_IN_SECONDS ), COOKIEPATH ? COOKIEPATH : '/', COOKIE_DOMAIN, is_ssl(), false );
+				$_COOKIE['dnt_active_lang'] = $req_lang;
+			}
+		}
+	},
+	1
+);
+
+/**
+ * Filter WordPress locale on frontend based on active language cookie/query.
+ */
+add_filter(
+	'locale',
+	function ( $locale ) {
+		if ( is_admin() ) {
+			return $locale;
+		}
+
+		$lang = 'bn';
+		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
+				$lang = $req_lang;
+			}
+		} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
+			$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
+			if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
+				$lang = $cookie_lang;
+			}
+		}
+
+		return ( 'en' === $lang ) ? 'en_US' : 'bn_BD';
+	},
+	20
+);
+
+/**
  * Get active language code ('bn' as primary fallback, 'en' as secondary).
  *
  * @return string
  */
 function devnahian_get_current_lang() {
-	$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
-	$lang   = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) ) ? 'en' : 'bn';
+	$lang = 'bn';
+
+	if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
+			$lang = $req_lang;
+		}
+	} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
+		$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
+		if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
+			$lang = $cookie_lang;
+		}
+	} else {
+		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
+		$lang   = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) ) ? 'en' : 'bn';
+	}
 
 	/**
 	 * Filter the active bilingual language ('bn' or 'en').
@@ -124,6 +183,21 @@ add_action( 'wp_enqueue_scripts', 'devnahian_theme_scripts' );
 $devnahian_settings_file = get_template_directory() . '/inc/school-settings.php';
 if ( file_exists( $devnahian_settings_file ) ) {
 	require_once $devnahian_settings_file;
+}
+
+$devnahian_sidebar_file = get_template_directory() . '/inc/page-sidebar.php';
+if ( file_exists( $devnahian_sidebar_file ) ) {
+	require_once $devnahian_sidebar_file;
+}
+
+$devnahian_metaboxes_file = get_template_directory() . '/inc/page-resource-metaboxes.php';
+if ( file_exists( $devnahian_metaboxes_file ) ) {
+	require_once $devnahian_metaboxes_file;
+}
+
+$devnahian_contact_metabox_file = get_template_directory() . '/inc/page-contact-metabox.php';
+if ( file_exists( $devnahian_contact_metabox_file ) ) {
+	require_once $devnahian_contact_metabox_file;
 }
 
 /**
@@ -364,15 +438,10 @@ function devnahian_custom_student_logout() {
 
 /**
  * Disable Gutenberg Block Editor and Block Widgets completely.
- *
- * @package Devnahian_School_Website
  */
-
-// 1. Disable Gutenberg Block Editor for all post types (Posts, Pages, CPTs).
 add_filter( 'use_block_editor_for_post', '__return_false', 100 );
 add_filter( 'use_block_editor_for_post_type', '__return_false', 100 );
 
-// 2. Disable Gutenberg Block-based Widgets Editor (restore Classic Widgets).
 add_filter( 'gutenberg_use_widgets_block_editor', '__return_false', 100 );
 add_filter( 'use_widgets_block_editor', '__return_false', 100 );
 
@@ -390,18 +459,9 @@ if ( ! function_exists( 'devnahian_disable_gutenberg_frontend_assets' ) ) {
 	add_action( 'wp_enqueue_scripts', 'devnahian_disable_gutenberg_frontend_assets', 100 );
 }
 
-// Include custom page metaboxes.
-$devnahian_metaboxes_file = get_template_directory() . '/inc/page-resource-metaboxes.php';
-if ( file_exists( $devnahian_metaboxes_file ) ) {
-	require_once $devnahian_metaboxes_file;
-}
-
-$devnahian_contact_metabox_file = get_template_directory() . '/inc/page-contact-metabox.php';
-if ( file_exists( $devnahian_contact_metabox_file ) ) {
-	require_once $devnahian_contact_metabox_file;
-}
-
-// Remove default WordPress editor and default Custom Fields metabox from Pages.
+/**
+ * Remove default WordPress editor and default Custom Fields metabox from Pages.
+ */
 add_action(
 	'admin_init',
 	function () {
