@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Events Archive.
+ * Template Name: Template Events
  *
  * @package Devnahian_School_Website
  * @subpackage DNT Theme
@@ -38,17 +38,32 @@ if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
 	}
 }
 
-$paged       = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : 1;
-$paged       = max( 1, $paged );
-$per_page    = 9;
-$offset      = ( $paged - 1 ) * $per_page;
-$table_name  = esc_sql( $wpdb->prefix . 'sms_notices' );
+$t = static function ( $bn, $en ) {
+	return function_exists( 'devnahian_t' ) ? devnahian_t( $bn, $en ) : $bn;
+};
+
+$is_en = function_exists( 'devnahian_get_current_lang' )
+	? ( 'en' === devnahian_get_current_lang() )
+	: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
+
+$page_id = get_queried_object_id();
+if ( ! $page_id ) {
+	global $post;
+	$page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
+}
+
+$paged      = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : ( isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$paged      = max( 1, $paged );
+$per_page   = 9;
+$offset     = ( $paged - 1 ) * $per_page;
+$table_name = esc_sql( $wpdb->prefix . 'devnahian_notices' );
 
 $total_events = (int) $wpdb->get_var(
 	$wpdb->prepare(
-		"SELECT COUNT(id) FROM `{$table_name}` WHERE status = %s AND notice_type = %s",
+		"SELECT COUNT(id) FROM `{$table_name}` WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )",
 		'Published',
-		'Event'
+		'event',
+		'event'
 	)
 );
 
@@ -57,21 +72,18 @@ $total_pages = ( $total_events > 0 ) ? (int) ceil( $total_events / $per_page ) :
 $events = $wpdb->get_results(
 	$wpdb->prepare(
 		"SELECT * FROM `{$table_name}`
-		 WHERE status = %s AND notice_type = %s
-		 ORDER BY COALESCE(NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
+		 WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )
+		 ORDER BY COALESCE(NULLIF(event_date, '1970-01-01'), publish_date, created_at) DESC, id DESC
 		 LIMIT %d OFFSET %d",
 		'Published',
-		'Event',
+		'event',
+		'event',
 		$per_page,
 		$offset
 	)
 );
 
-$events_banner_url = esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' );
-$events_inline_css = sprintf(
-	'.dnt-events-banner{background-image:url("%1$s");background-size:cover;background-position:center;}
-	.dnt-breadcrumb-sep{opacity:0.7;}
-	.dnt-breadcrumb-current{color:#d1d5db;}
+$events_inline_css = '
 	.dnt-events-section{padding:60px 0;}
 	.dnt-icon-heading{vertical-align:middle;margin-right:8px;}
 	.dnt-events-archive-wrapper{margin-top:25px;}
@@ -92,34 +104,18 @@ $events_inline_css = sprintf(
 	.dnt-page-link.is-current{padding:8px 14px;background:#006a4e;color:#ffffff;}
 	.dnt-events-empty{padding:40px;text-align:center;background:#ffffff;border-radius:8px;border:1px solid #e5e7eb;color:#64748b;}
 	@media screen and (max-width:992px){.dnt-event-grid{grid-template-columns:repeat(2,1fr);}}
-	@media screen and (max-width:600px){.dnt-event-grid{grid-template-columns:1fr;}}',
-	$events_banner_url
-);
+	@media screen and (max-width:600px){.dnt-event-grid{grid-template-columns:1fr;}}
+';
 wp_add_inline_style( 'devnahian-main-style', $events_inline_css );
 
 $events_inline_js = "document.addEventListener('DOMContentLoaded',function(){var bgElements=document.querySelectorAll('[data-bg]');bgElements.forEach(function(el){var bgUrl=el.getAttribute('data-bg');if(bgUrl){el.style.backgroundImage='url(\"'+bgUrl+'\")';}});});";
 wp_add_inline_script( 'devnahian-main', $events_inline_js );
-?>
 
-	<!-- PAGE BREADCRUMB BANNER -->
-	<section class="dnt-page-banner dnt-events-banner">
-		<div class="dnt-container">
-			<h1 class="dnt-page-title"><?php esc_html_e( 'ইভেন্ট ও কার্যক্রমসমূহ', 'devnahian-school-website' ); ?></h1>
-			<div class="dnt-breadcrumb">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
-					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-					</svg> <?php esc_html_e( 'প্রথম পাতা', 'devnahian-school-website' ); ?>
-				</a>
-				<span>
-					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-					</svg>
-				</span>
-				<span class="dnt-breadcrumb-current"><?php esc_html_e( 'সকল ইভেন্ট', 'devnahian-school-website' ); ?></span>
-			</div>
-		</div>
-	</section>
+// Dynamic Page Breadcrumb Banner strictly from School Settings -> Pages.
+if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
+	devnahian_render_page_breadcrumb_banner( $page_id );
+}
+?>
 
 	<!-- MAIN CONTENT -->
 	<section class="dnt-page-section dnt-events-section">
@@ -131,7 +127,7 @@ wp_add_inline_script( 'devnahian-main', $events_inline_js );
 					<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 						<path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/>
 					</svg>
-					<?php esc_html_e( 'প্রতিষ্ঠানের সাম্প্রতিক ইভেন্টসমূহ', 'devnahian-school-website' ); ?>
+					<?php echo esc_html( $t( 'প্রতিষ্ঠানের সাম্প্রতিক ইভেন্টসমূহ', 'Recent Institution Events' ) ); ?>
 				</h2>
 
 				<div class="dnt-events-archive-wrapper">
@@ -147,29 +143,38 @@ wp_add_inline_script( 'devnahian-main', $events_inline_js );
 									$img_url = $event->attachment_url;
 								}
 
-								$date_raw = ( ! empty( $event->event_date ) && '1970-01-01' !== $event->event_date )
-									? $event->event_date
-									: $event->created_at;
+								$date_raw = '';
+								if ( ! empty( $event->event_date ) && '1970-01-01' !== $event->event_date ) {
+									$date_raw = $event->event_date;
+								} elseif ( ! empty( $event->publish_date ) && '1970-01-01' !== $event->publish_date ) {
+									$date_raw = $event->publish_date;
+								} else {
+									$date_raw = $event->created_at;
+								}
 
-								$time_stamp     = strtotime( $date_raw );
-								$formatted_date = $time_stamp ? date_i18n( 'j F, Y', $time_stamp ) : '';
-								$bangla_date    = dnt_convert_to_bangla_nums( $formatted_date );
-								$event_url      = home_url( '/single-event/?id=' . absint( $event->id ) );
+								$time_stamp     = strtotime( (string) $date_raw );
+								$formatted_date = $time_stamp ? gmdate( 'j F, Y', $time_stamp ) : '';
+								$display_date   = $is_en ? $formatted_date : dnt_convert_to_bangla_nums( $formatted_date );
+
+								$raw_excerpt = ! empty( $event->description ) ? $event->description : ( ! empty( $event->content ) ? $event->content : '' );
+								$event_url   = home_url( '/single-event/?id=' . absint( $event->id ) );
 								?>
 								<div class="dnt-event-card">
 
-									<?php if ( ! empty( $img_url ) ) : ?>
+									<?php if ( '' !== $img_url ) : ?>
 										<div class="dnt-event-thumb" data-bg="<?php echo esc_url( $img_url ); ?>">
-											<div class="dnt-event-date-badge">
-												<?php echo esc_html( $bangla_date ); ?>
-											</div>
+											<?php if ( '' !== $display_date ) : ?>
+												<div class="dnt-event-date-badge">
+													<?php echo esc_html( $display_date ); ?>
+												</div>
+											<?php endif; ?>
 										</div>
 									<?php endif; ?>
 
 									<div class="dnt-event-body">
-										<?php if ( empty( $img_url ) ) : ?>
+										<?php if ( '' === $img_url && '' !== $display_date ) : ?>
 											<div class="dnt-event-date-badge dnt-event-date-badge--inline">
-												<?php echo esc_html( $bangla_date ); ?>
+												<?php echo esc_html( $display_date ); ?>
 											</div>
 										<?php endif; ?>
 
@@ -179,14 +184,14 @@ wp_add_inline_script( 'devnahian-main', $events_inline_js );
 											</a>
 										</h3>
 
-										<?php if ( ! empty( $event->description ) ) : ?>
+										<?php if ( '' !== $raw_excerpt ) : ?>
 											<p class="dnt-event-excerpt">
-												<?php echo esc_html( wp_strip_all_tags( $event->description ) ); ?>
+												<?php echo esc_html( wp_strip_all_tags( $raw_excerpt ) ); ?>
 											</p>
 										<?php endif; ?>
 
 										<a href="<?php echo esc_url( $event_url ); ?>" class="dnt-event-readmore">
-											<?php esc_html_e( 'বিস্তারিত বিবরণ', 'devnahian-school-website' ); ?> ➔
+											<?php echo esc_html( $t( 'বিস্তারিত বিবরণ', 'Read Details' ) ); ?> ➔
 										</a>
 									</div>
 								</div>
@@ -199,18 +204,19 @@ wp_add_inline_script( 'devnahian-main', $events_inline_js );
 								<?php
 								if ( $paged > 1 ) {
 									$prev_link = add_query_arg( 'paged', $paged - 1, get_permalink() );
-									echo '<a href="' . esc_url( $prev_link ) . '" class="dnt-page-link">' . esc_html__( '« পূর্ববর্তী', 'devnahian-school-website' ) . '</a>';
+									echo '<a href="' . esc_url( $prev_link ) . '" class="dnt-page-link">' . esc_html( $t( '« পূর্ববর্তী', '« Previous' ) ) . '</a>';
 								}
 
 								for ( $i = 1; $i <= $total_pages; $i++ ) {
 									$active_class = ( $i === $paged ) ? ' is-current' : '';
 									$page_link    = add_query_arg( 'paged', $i, get_permalink() );
-									echo '<a href="' . esc_url( $page_link ) . '" class="dnt-page-link' . esc_attr( $active_class ) . '">' . esc_html( dnt_convert_to_bangla_nums( $i ) ) . '</a>';
+									$page_label   = $is_en ? (string) $i : dnt_convert_to_bangla_nums( $i );
+									echo '<a href="' . esc_url( $page_link ) . '" class="dnt-page-link' . esc_attr( $active_class ) . '">' . esc_html( $page_label ) . '</a>';
 								}
 
 								if ( $paged < $total_pages ) {
 									$next_link = add_query_arg( 'paged', $paged + 1, get_permalink() );
-									echo '<a href="' . esc_url( $next_link ) . '" class="dnt-page-link">' . esc_html__( 'পরবর্তী »', 'devnahian-school-website' ) . '</a>';
+									echo '<a href="' . esc_url( $next_link ) . '" class="dnt-page-link">' . esc_html( $t( 'পরবর্তী »', 'Next »' ) ) . '</a>';
 								}
 								?>
 							</div>
@@ -218,7 +224,7 @@ wp_add_inline_script( 'devnahian-main', $events_inline_js );
 
 					<?php else : ?>
 						<div class="dnt-events-empty">
-							<p><?php esc_html_e( 'বর্তমানে কোনো ইভেন্ট পাওয়া যায়নি।', 'devnahian-school-website' ); ?></p>
+							<p><?php echo esc_html( $t( 'বর্তমানে কোনো ইভেন্ট পাওয়া যায়নি।', 'No events found at the moment.' ) ); ?></p>
 						</div>
 					<?php endif; ?>
 				</div>

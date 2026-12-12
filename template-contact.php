@@ -11,6 +11,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $contact_page_id = get_queried_object_id();
+if ( ! $contact_page_id ) {
+	global $post;
+	$contact_page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
+}
+
 $school_settings = function_exists( 'devnahian_get_theme_school_settings' ) ? devnahian_get_theme_school_settings() : array();
 $bc_settings     = function_exists( 'devnahian_get_page_breadcrumb_settings' ) ? devnahian_get_page_breadcrumb_settings( $contact_page_id ) : array();
 
@@ -19,8 +24,8 @@ $t = static function ( $bn, $en ) {
 };
 
 $banner_bg        = ! empty( $bc_settings['bg_url'] ) ? $bc_settings['bg_url'] : '';
-$page_title       = ! empty( $bc_settings['title'] ) ? $bc_settings['title'] : $t( 'যোগাযোগ করুন', 'Contact Us' );
-$breadcrumb_label = ! empty( $bc_settings['label'] ) ? $bc_settings['label'] : $t( 'যোগাযোগ', 'Contact' );
+$page_title       = ! empty( $bc_settings['title'] ) ? $bc_settings['title'] : get_the_title( $contact_page_id );
+$breadcrumb_label = ! empty( $bc_settings['label'] ) ? $bc_settings['label'] : get_the_title( $contact_page_id );
 
 $address_text  = isset( $school_settings['address'] ) ? (string) $school_settings['address'] : '';
 $phone_display = isset( $school_settings['phone'] ) ? (string) $school_settings['phone'] : '';
@@ -48,38 +53,45 @@ $contact_inline_css = '
 	.dnt-map-iframe{display:block;width:100%;height:400px;border:0;}
 	@media screen and (max-width:768px){.dnt-form-span-2{grid-column:span 1;}.dnt-map-iframe{height:300px;}}
 ';
-if ( '' !== $banner_bg ) {
-	$contact_inline_css .= sprintf(
-		'.dnt-contact-banner{background-image:url("%1$s");background-size:cover;background-position:center;}',
-		esc_url( $banner_bg )
-	);
-}
 wp_add_inline_style( 'devnahian-main-style', $contact_inline_css );
 
 $contact_feedback_js = esc_js( $feedback_notice );
 $contact_inline_js   = "document.addEventListener('DOMContentLoaded',function(){var form=document.querySelector('.dnt-contact-form');var feedback=document.querySelector('.dnt-contact-feedback');if(form&&feedback){form.addEventListener('submit',function(e){if(form.getAttribute('action')==='#'){e.preventDefault();if('" . $contact_feedback_js . "'!==''){feedback.className='dnt-contact-feedback is-notice';feedback.textContent='" . $contact_feedback_js . "';}}});form.addEventListener('reset',function(){feedback.className='dnt-contact-feedback';feedback.textContent='';});}});";
 wp_add_inline_script( 'devnahian-main', $contact_inline_js );
 
+$banner_style = '';
+if ( '' !== $banner_bg ) {
+	$banner_style = sprintf(
+		' style="background-image: url(\'%s\'); background-size: cover; background-position: center;"',
+		esc_url( $banner_bg )
+	);
+}
+
 get_header();
 ?>
 
 	<!-- পেজ ব্যানার ও ব্রেডক্রাম্ব -->
-	<section class="dnt-page-banner dnt-contact-banner">
+	<section class="dnt-page-banner dnt-contact-banner"<?php echo $banner_style; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>>
 		<div class="dnt-container">
-			<h1 class="dnt-page-title"><?php echo esc_html( $page_title ); ?></h1>
-			<div class="dnt-breadcrumb">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $t( 'প্রথম পাতা', 'Home' ) ); ?>">
-					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-					</svg>
-				</a>
-				<span>
-					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-					</svg>
-				</span>
-				<span class="dnt-breadcrumb-current"><?php echo esc_html( $breadcrumb_label ); ?></span>
-			</div>
+			<?php if ( '' !== $page_title ) : ?>
+				<h1 class="dnt-page-title"><?php echo esc_html( $page_title ); ?></h1>
+			<?php endif; ?>
+
+			<?php if ( '' !== $breadcrumb_label ) : ?>
+				<div class="dnt-breadcrumb">
+					<a href="<?php echo esc_url( home_url( '/' ) ); ?>" aria-label="<?php echo esc_attr( $t( 'প্রথম পাতা', 'Home' ) ); ?>">
+						<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+							<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+						</svg>
+					</a>
+					<span>
+						<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
+							<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+						</svg>
+					</span>
+					<span class="dnt-breadcrumb-current"><?php echo esc_html( $breadcrumb_label ); ?></span>
+				</div>
+			<?php endif; ?>
 		</div>
 	</section>
 
@@ -88,82 +100,84 @@ get_header();
 		<div class="dnt-container dnt-page-grid">
 
 			<main class="dnt-page-content">
-				<h2 class="dnt-section-heading">
-					<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-						<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-					</svg>
-					<?php echo esc_html( $t( 'যোগাযোগের বিবরণ', 'Contact Details' ) ); ?>
-				</h2>
+				<?php if ( '' !== $address_text || '' !== $phone_display || '' !== $email_address || '' !== $office_hours ) : ?>
+					<h2 class="dnt-section-heading">
+						<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+							<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+						</svg>
+						<?php echo esc_html( $t( 'যোগাযোগের বিবরণ', 'Contact Details' ) ); ?>
+					</h2>
 
-				<div class="dnt-contact-info-grid">
-					<?php if ( '' !== $address_text ) : ?>
-						<div class="dnt-contact-card">
-							<div class="dnt-contact-card-icon">
-								<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-									<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-								</svg>
+					<div class="dnt-contact-info-grid">
+						<?php if ( '' !== $address_text ) : ?>
+							<div class="dnt-contact-card">
+								<div class="dnt-contact-card-icon">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+										<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+									</svg>
+								</div>
+								<div class="dnt-contact-card-details">
+									<h4><?php echo esc_html( $t( 'প্রতিষ্ঠানের ঠিকানা', 'Institution Address' ) ); ?></h4>
+									<p><?php echo wp_kses_post( nl2br( esc_html( $address_text ) ) ); ?></p>
+								</div>
 							</div>
-							<div class="dnt-contact-card-details">
-								<h4><?php echo esc_html( $t( 'প্রতিষ্ঠানের ঠিকানা', 'Institution Address' ) ); ?></h4>
-								<p><?php echo wp_kses_post( nl2br( esc_html( $address_text ) ) ); ?></p>
-							</div>
-						</div>
-					<?php endif; ?>
+						<?php endif; ?>
 
-					<?php if ( '' !== $phone_display ) : ?>
-						<div class="dnt-contact-card">
-							<div class="dnt-contact-card-icon">
-								<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-									<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
-								</svg>
+						<?php if ( '' !== $phone_display ) : ?>
+							<div class="dnt-contact-card">
+								<div class="dnt-contact-card-icon">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+										<path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/>
+									</svg>
+								</div>
+								<div class="dnt-contact-card-details">
+									<h4><?php echo esc_html( $t( 'ফোন ও মোবাইল', 'Phone & Mobile' ) ); ?></h4>
+									<p>
+										<?php echo esc_html( $t( 'হটলাইন:', 'Hotline:' ) ); ?>
+										<?php if ( '' !== $phone_raw ) : ?>
+											<a href="tel:<?php echo esc_attr( $phone_raw ); ?>" class="dnt-contact-link"><?php echo esc_html( $phone_display ); ?></a>
+										<?php else : ?>
+											<span><?php echo esc_html( $phone_display ); ?></span>
+										<?php endif; ?>
+									</p>
+								</div>
 							</div>
-							<div class="dnt-contact-card-details">
-								<h4><?php echo esc_html( $t( 'ফোন ও মোবাইল', 'Phone & Mobile' ) ); ?></h4>
-								<p>
-									<?php echo esc_html( $t( 'হটলাইন:', 'Hotline:' ) ); ?>
-									<?php if ( '' !== $phone_raw ) : ?>
-										<a href="tel:<?php echo esc_attr( $phone_raw ); ?>" class="dnt-contact-link"><?php echo esc_html( $phone_display ); ?></a>
-									<?php else : ?>
-										<span><?php echo esc_html( $phone_display ); ?></span>
-									<?php endif; ?>
-								</p>
-							</div>
-						</div>
-					<?php endif; ?>
+						<?php endif; ?>
 
-					<?php if ( '' !== $email_address ) : ?>
-						<div class="dnt-contact-card">
-							<div class="dnt-contact-card-icon">
-								<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-									<path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
-								</svg>
+						<?php if ( '' !== $email_address ) : ?>
+							<div class="dnt-contact-card">
+								<div class="dnt-contact-card-icon">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+										<path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/>
+									</svg>
+								</div>
+								<div class="dnt-contact-card-details">
+									<h4><?php echo esc_html( $t( 'ইমেইল ঠিকানা', 'Email Address' ) ); ?></h4>
+									<p>
+										<a href="mailto:<?php echo esc_attr( sanitize_email( $email_address ) ); ?>" class="dnt-contact-link"><?php echo esc_html( $email_address ); ?></a>
+									</p>
+								</div>
 							</div>
-							<div class="dnt-contact-card-details">
-								<h4><?php echo esc_html( $t( 'ইমেইল ঠিকানা', 'Email Address' ) ); ?></h4>
-								<p>
-									<a href="mailto:<?php echo esc_attr( sanitize_email( $email_address ) ); ?>" class="dnt-contact-link"><?php echo esc_html( $email_address ); ?></a>
-								</p>
-							</div>
-						</div>
-					<?php endif; ?>
+						<?php endif; ?>
 
-					<?php if ( '' !== $office_hours ) : ?>
-						<div class="dnt-contact-card">
-							<div class="dnt-contact-card-icon">
-								<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-									<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
-								</svg>
+						<?php if ( '' !== $office_hours ) : ?>
+							<div class="dnt-contact-card">
+								<div class="dnt-contact-card-icon">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+										<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z"/><path d="M12.5 7H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+									</svg>
+								</div>
+								<div class="dnt-contact-card-details">
+									<h4><?php echo esc_html( $t( 'অফিস সময়সূচি', 'Office Hours' ) ); ?></h4>
+									<p><?php echo wp_kses_post( nl2br( esc_html( $office_hours ) ) ); ?></p>
+								</div>
 							</div>
-							<div class="dnt-contact-card-details">
-								<h4><?php echo esc_html( $t( 'অফিস সময়সূচি', 'Office Hours' ) ); ?></h4>
-								<p><?php echo wp_kses_post( nl2br( esc_html( $office_hours ) ) ); ?></p>
-							</div>
-						</div>
-					<?php endif; ?>
-				</div>
+						<?php endif; ?>
+					</div>
+				<?php endif; ?>
 
 				<!-- যোগাযোগ ফর্ম -->
-				<h2 class="dnt-section-heading dnt-section-spaced">
+				<h2 class="dnt-section-heading <?php echo ( '' !== $address_text || '' !== $phone_display || '' !== $email_address || '' !== $office_hours ) ? 'dnt-section-spaced' : ''; ?>">
 					<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 						<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
 					</svg>
