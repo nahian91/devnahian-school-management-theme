@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Notices Archive.
+ * Template Name: Templat Notices
  *
  * @package Devnahian_School_Website
  * @subpackage DNT Theme

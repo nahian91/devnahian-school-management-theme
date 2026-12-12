@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Gallery.
+ * Template Name: Template Gallery.
  *
  * @package Devnahian_School_Website
  * @subpackage DNT Theme
