@@ -1,6 +1,6 @@
 <?php
 /**
- * Bilingual Template Staff Metaboxes (Auto Category Detection + 4 Pre-defined Categories)
+ * Bilingual Template Staff Metaboxes (Auto Category Detection + 4 Pre-defined Categories + Language Mode)
  * File: inc/page-staff-metaboxes.php
  *
  * @package Devnahian_School_Website
@@ -8,6 +8,24 @@
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+if ( ! function_exists( 'devnahian_staff_mb_get_lang_mode' ) ) {
+	/**
+	 * Resolve active site language mode ('both', 'bn_only', or 'en_only').
+	 *
+	 * @return string
+	 */
+	function devnahian_staff_mb_get_lang_mode() {
+		if ( function_exists( 'devnahian_get_language_mode' ) ) {
+			$mode = sanitize_key( (string) devnahian_get_language_mode() );
+			if ( in_array( $mode, array( 'both', 'bn_only', 'en_only' ), true ) ) {
+				return $mode;
+			}
+		}
+		$opt = sanitize_key( (string) get_option( 'devnahian_language_mode', 'both' ) );
+		return in_array( $opt, array( 'both', 'bn_only', 'en_only' ), true ) ? $opt : 'both';
+	}
 }
 
 if ( ! function_exists( 'devnahian_get_predefined_staff_categories' ) ) {
@@ -250,7 +268,7 @@ if ( ! function_exists( 'devnahian_enqueue_template_staff_directory_admin_assets
 			return;
 		}
 
-		$admin_css = '.dnt-sd-mb{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:4px 0;}.dnt-sd-mb-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;margin-bottom:14px;}.dnt-sd-mb-box-title{margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e2e8f0;font-size:13.5px;font-weight:700;color:#0f172a;}.dnt-sd-mb-row{margin-bottom:12px;}.dnt-sd-mb-row:last-child{margin-bottom:0;}.dnt-sd-mb-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}.dnt-sd-lang-col{background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;}.dnt-sd-pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;margin-bottom:10px;}.dnt-sd-pill-bn{background:#dcfce7;color:#166534;}.dnt-sd-pill-en{background:#dbeafe;color:#1e40af;}.dnt-sd-mb label{display:block;font-weight:600;font-size:12.5px;color:#334155;margin-bottom:5px;}.dnt-sd-mb input[type="text"],.dnt-sd-mb select,.dnt-sd-mb textarea{border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;font-size:13px;background:#ffffff;box-sizing:border-box;}.dnt-sd-cat-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}.dnt-sd-cat-pill{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;}.dnt-sd-cat-pill.is-active{background:#006a4e;border-color:#006a4e;color:#fff;}@media (max-width:782px){.dnt-sd-mb-grid{grid-template-columns:1fr;}}';
+		$admin_css = '.dnt-sd-mb{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:4px 0;}.dnt-sd-mb-box{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;margin-bottom:14px;}.dnt-sd-mb-box-title{margin:0 0 12px 0;padding-bottom:8px;border-bottom:1px solid #e2e8f0;font-size:13.5px;font-weight:700;color:#0f172a;}.dnt-sd-mb-row{margin-bottom:12px;}.dnt-sd-mb-row:last-child{margin-bottom:0;}.dnt-sd-mb-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}.dnt-sd-mb-grid.is-single{grid-template-columns:1fr;}.dnt-sd-lang-col{background:#ffffff;border:1px solid #e2e8f0;border-radius:6px;padding:12px;}.dnt-sd-pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 9px;border-radius:999px;margin-bottom:10px;}.dnt-sd-pill-bn{background:#dcfce7;color:#166534;}.dnt-sd-pill-en{background:#dbeafe;color:#1e40af;}.dnt-sd-mb label{display:block;font-weight:600;font-size:12.5px;color:#334155;margin-bottom:5px;}.dnt-sd-mb input[type="text"],.dnt-sd-mb select,.dnt-sd-mb textarea{border:1px solid #cbd5e1;border-radius:6px;padding:7px 10px;font-size:13px;background:#ffffff;box-sizing:border-box;}.dnt-sd-cat-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}.dnt-sd-cat-pill{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:600;}.dnt-sd-cat-pill.is-active{background:#006a4e;border-color:#006a4e;color:#fff;}@media (max-width:782px){.dnt-sd-mb-grid{grid-template-columns:1fr;}}';
 		wp_add_inline_style( 'wp-admin', $admin_css );
 	}
 	add_action( 'admin_enqueue_scripts', 'devnahian_enqueue_template_staff_directory_admin_assets' );
@@ -258,12 +276,15 @@ if ( ! function_exists( 'devnahian_enqueue_template_staff_directory_admin_assets
 
 if ( ! function_exists( 'devnahian_render_template_staff_directory_metabox' ) ) {
 	/**
-	 * Render bilingual Template Staff meta box fields with the 4 pre-defined categories.
+	 * Render bilingual Template Staff meta box fields respecting site language mode.
 	 *
 	 * @param WP_Post $post Current post object.
 	 */
 	function devnahian_render_template_staff_directory_metabox( $post ) {
 		wp_nonce_field( 'devnahian_save_template_staff_directory_meta_action', 'devnahian_template_staff_directory_nonce' );
+		$lang_mode  = devnahian_staff_mb_get_lang_mode();
+		$show_bn    = ( 'en_only' !== $lang_mode );
+		$show_en    = ( 'bn_only' !== $lang_mode );
 		$saved_type = devnahian_normalize_staff_category_value( (string) get_post_meta( $post->ID, '_dnt_staff_dir_staff_type', true ) );
 		$resolved   = devnahian_resolve_staff_type_for_page( $post->ID );
 		$data       = devnahian_get_template_staff_directory_meta( $post->ID );
@@ -295,39 +316,55 @@ if ( ! function_exists( 'devnahian_render_template_staff_directory_metabox' ) ) 
 			</div>
 
 			<div class="dnt-sd-mb-box">
-				<h4 class="dnt-sd-mb-box-title"><?php esc_html_e( '২. সেকশন শিরোনাম ও পরিচিতি (বাংলা ও English)', 'devnahian-school-website' ); ?></h4>
-				<div class="dnt-sd-mb-grid">
-					<div class="dnt-sd-lang-col">
-						<span class="dnt-sd-pill dnt-sd-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_heading_bn"><?php esc_html_e( 'সেকশন শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
-							<input type="text" id="dnt_sd_heading_bn" name="dnt_staff_dir_heading_bn" class="widefat" value="<?php echo esc_attr( $data['heading_bn'] ); ?>">
+				<h4 class="dnt-sd-mb-box-title"><?php esc_html_e( '২. সেকশন শিরোনাম ও পরিচিতি', 'devnahian-school-website' ); ?></h4>
+				<div class="dnt-sd-mb-grid <?php echo ( $show_bn && $show_en ) ? '' : 'is-single'; ?>">
+					<?php if ( $show_bn ) : ?>
+						<div class="dnt-sd-lang-col">
+							<?php if ( $show_en ) : ?>
+								<span class="dnt-sd-pill dnt-sd-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+							<?php endif; ?>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_heading_bn"><?php esc_html_e( 'সেকশন শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_sd_heading_bn" name="dnt_staff_dir_heading_bn" class="widefat" value="<?php echo esc_attr( $data['heading_bn'] ); ?>">
+							</div>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_intro_text_bn"><?php esc_html_e( 'পরিচিতি বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
+								<textarea id="dnt_sd_intro_text_bn" name="dnt_staff_dir_intro_text_bn" rows="3" class="widefat"><?php echo esc_textarea( $data['intro_text_bn'] ); ?></textarea>
+							</div>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_empty_bn"><?php esc_html_e( 'তথ্য না থাকলে বার্তা (বাংলা)', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_sd_empty_bn" name="dnt_staff_dir_empty_message_bn" class="widefat" value="<?php echo esc_attr( $data['empty_message_bn'] ); ?>">
+							</div>
 						</div>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_intro_text_bn"><?php esc_html_e( 'পরিচিতি বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
-							<textarea id="dnt_sd_intro_text_bn" name="dnt_staff_dir_intro_text_bn" rows="3" class="widefat"><?php echo esc_textarea( $data['intro_text_bn'] ); ?></textarea>
-						</div>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_empty_bn"><?php esc_html_e( 'তথ্য না থাকলে বার্তা (বাংলা)', 'devnahian-school-website' ); ?></label>
-							<input type="text" id="dnt_sd_empty_bn" name="dnt_staff_dir_empty_message_bn" class="widefat" value="<?php echo esc_attr( $data['empty_message_bn'] ); ?>">
-						</div>
-					</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_staff_dir_heading_bn" value="<?php echo esc_attr( $data['heading_bn'] ); ?>">
+						<input type="hidden" name="dnt_staff_dir_intro_text_bn" value="<?php echo esc_attr( $data['intro_text_bn'] ); ?>">
+						<input type="hidden" name="dnt_staff_dir_empty_message_bn" value="<?php echo esc_attr( $data['empty_message_bn'] ); ?>">
+					<?php endif; ?>
 
-					<div class="dnt-sd-lang-col">
-						<span class="dnt-sd-pill dnt-sd-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_heading_en"><?php esc_html_e( 'Section Heading (English)', 'devnahian-school-website' ); ?></label>
-							<input type="text" id="dnt_sd_heading_en" name="dnt_staff_dir_heading_en" class="widefat" value="<?php echo esc_attr( $data['heading_en'] ); ?>">
+					<?php if ( $show_en ) : ?>
+						<div class="dnt-sd-lang-col">
+							<?php if ( $show_bn ) : ?>
+								<span class="dnt-sd-pill dnt-sd-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+							<?php endif; ?>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_heading_en"><?php esc_html_e( 'Section Heading (English)', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_sd_heading_en" name="dnt_staff_dir_heading_en" class="widefat" value="<?php echo esc_attr( $data['heading_en'] ); ?>">
+							</div>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_intro_text_en"><?php esc_html_e( 'Intro Description (English)', 'devnahian-school-website' ); ?></label>
+								<textarea id="dnt_sd_intro_text_en" name="dnt_staff_dir_intro_text_en" rows="3" class="widefat"><?php echo esc_textarea( $data['intro_text_en'] ); ?></textarea>
+							</div>
+							<div class="dnt-sd-mb-row">
+								<label for="dnt_sd_empty_en"><?php esc_html_e( 'Empty State Message (English)', 'devnahian-school-website' ); ?></label>
+								<input type="text" id="dnt_sd_empty_en" name="dnt_staff_dir_empty_message_en" class="widefat" value="<?php echo esc_attr( $data['empty_message_en'] ); ?>">
+							</div>
 						</div>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_intro_text_en"><?php esc_html_e( 'Intro Description (English)', 'devnahian-school-website' ); ?></label>
-							<textarea id="dnt_sd_intro_text_en" name="dnt_staff_dir_intro_text_en" rows="3" class="widefat"><?php echo esc_textarea( $data['intro_text_en'] ); ?></textarea>
-						</div>
-						<div class="dnt-sd-mb-row">
-							<label for="dnt_sd_empty_en"><?php esc_html_e( 'Empty State Message (English)', 'devnahian-school-website' ); ?></label>
-							<input type="text" id="dnt_sd_empty_en" name="dnt_staff_dir_empty_message_en" class="widefat" value="<?php echo esc_attr( $data['empty_message_en'] ); ?>">
-						</div>
-					</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_staff_dir_heading_en" value="<?php echo esc_attr( $data['heading_en'] ); ?>">
+						<input type="hidden" name="dnt_staff_dir_intro_text_en" value="<?php echo esc_attr( $data['intro_text_en'] ); ?>">
+						<input type="hidden" name="dnt_staff_dir_empty_message_en" value="<?php echo esc_attr( $data['empty_message_en'] ); ?>">
+					<?php endif; ?>
 				</div>
 			</div>
 		</div>

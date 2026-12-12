@@ -1,6 +1,6 @@
 <?php
 /**
- * Bilingual Template Resource Metaboxes (with Feature Image Uploader & Font Awesome Icon Picker)
+ * Bilingual Template Resource Metaboxes (with Feature Image Uploader, Font Awesome Icon Picker & Language Mode)
  * File: inc/page-resource-metaboxes.php
  *
  * @package Devnahian_School_Website
@@ -8,6 +8,24 @@
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
+}
+
+if ( ! function_exists( 'devnahian_resource_mb_get_lang_mode' ) ) {
+	/**
+	 * Resolve active site language mode ('both', 'bn_only', or 'en_only').
+	 *
+	 * @return string
+	 */
+	function devnahian_resource_mb_get_lang_mode() {
+		if ( function_exists( 'devnahian_get_language_mode' ) ) {
+			$mode = sanitize_key( (string) devnahian_get_language_mode() );
+			if ( in_array( $mode, array( 'both', 'bn_only', 'en_only' ), true ) ) {
+				return $mode;
+			}
+		}
+		$opt = sanitize_key( (string) get_option( 'devnahian_language_mode', 'both' ) );
+		return in_array( $opt, array( 'both', 'bn_only', 'en_only' ), true ) ? $opt : 'both';
+	}
 }
 
 if ( ! function_exists( 'devnahian_is_resource_template_assigned' ) ) {
@@ -240,15 +258,19 @@ if ( ! function_exists( 'devnahian_enqueue_resource_admin_assets' ) ) {
 
 if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 	/**
-	 * Render clean, easy-to-maintain bilingual Template Resource meta box.
+	 * Render clean, easy-to-maintain bilingual Template Resource meta box respecting site language mode.
 	 *
 	 * @param WP_Post $post Current post object.
 	 */
 	function devnahian_render_template_resource_metabox( $post ) {
 		wp_nonce_field( 'devnahian_save_template_resource_meta_action', 'devnahian_template_resource_nonce' );
-		$data    = devnahian_get_template_resource_meta( $post->ID );
-		$icons   = devnahian_get_resource_fa_icons();
-		$options = '';
+		$lang_mode = devnahian_resource_mb_get_lang_mode();
+		$show_bn   = ( 'en_only' !== $lang_mode );
+		$show_en   = ( 'bn_only' !== $lang_mode );
+		$is_single = ! ( $show_bn && $show_en );
+		$data      = devnahian_get_template_resource_meta( $post->ID );
+		$icons     = devnahian_get_resource_fa_icons();
+		$options   = '';
 		foreach ( $icons as $class_val => $label_text ) {
 			$options .= sprintf( '<option value="%s">%s</option>', esc_attr( $class_val ), esc_html( $label_text ) );
 		}
@@ -259,6 +281,7 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 			.dnt-rm-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 18px; }
 			.dnt-rm-box-title { margin: 0 0 14px 0; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0; font-size: 14px; font-weight: 700; color: #0f172a; }
 			.dnt-rm-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+			.dnt-rm-grid-2.is-single { grid-template-columns: 1fr; }
 			.dnt-rm-lang-col { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; }
 			.dnt-rm-pill { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; margin-bottom: 10px; }
 			.dnt-rm-pill-bn { background: #dcfce7; color: #166534; }
@@ -285,45 +308,71 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 				<?php esc_html_e( 'নোট: এই পেইজের ব্রেডক্রাম্ব ব্যানার ছবি ও শিরোনাম Appearance → School Settings → পেইজেস (Pages) থেকে স্বয়ংক্রিয়ভাবে লোড হবে। প্রতিটি আইটেমের ফিচার ইমেজ অপশনাল।', 'devnahian-school-website' ); ?>
 			</div>
 
+			<!-- 1. INTRO SECTION -->
 			<div class="dnt-rm-box">
 				<h4 class="dnt-rm-box-title"><?php esc_html_e( '১. পরিচিতি সেকশন (Introduction)', 'devnahian-school-website' ); ?></h4>
-				<div class="dnt-rm-grid-2">
-					<div class="dnt-rm-lang-col">
-						<span class="dnt-rm-pill dnt-rm-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
-						<div class="dnt-rm-field">
-							<label><?php esc_html_e( 'পরিচিতি শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
-							<input type="text" name="dnt_resource_intro_heading_bn" value="<?php echo esc_attr( $data['intro_heading_bn'] ); ?>">
+				<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>">
+					<?php if ( $show_bn ) : ?>
+						<div class="dnt-rm-lang-col">
+							<?php if ( $show_en ) : ?>
+								<span class="dnt-rm-pill dnt-rm-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+							<?php endif; ?>
+							<div class="dnt-rm-field">
+								<label><?php esc_html_e( 'পরিচিতি শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+								<input type="text" name="dnt_resource_intro_heading_bn" value="<?php echo esc_attr( $data['intro_heading_bn'] ); ?>">
+							</div>
+							<div class="dnt-rm-field">
+								<label><?php esc_html_e( 'পরিচিতি বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
+								<textarea name="dnt_resource_intro_text_bn" rows="3"><?php echo esc_textarea( $data['intro_text_bn'] ); ?></textarea>
+							</div>
 						</div>
-						<div class="dnt-rm-field">
-							<label><?php esc_html_e( 'পরিচিতি বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
-							<textarea name="dnt_resource_intro_text_bn" rows="3"><?php echo esc_textarea( $data['intro_text_bn'] ); ?></textarea>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_intro_heading_bn" value="<?php echo esc_attr( $data['intro_heading_bn'] ); ?>">
+						<input type="hidden" name="dnt_resource_intro_text_bn" value="<?php echo esc_attr( $data['intro_text_bn'] ); ?>">
+					<?php endif; ?>
+
+					<?php if ( $show_en ) : ?>
+						<div class="dnt-rm-lang-col">
+							<?php if ( $show_bn ) : ?>
+								<span class="dnt-rm-pill dnt-rm-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+							<?php endif; ?>
+							<div class="dnt-rm-field">
+								<label><?php esc_html_e( 'Intro Heading (English)', 'devnahian-school-website' ); ?></label>
+								<input type="text" name="dnt_resource_intro_heading_en" value="<?php echo esc_attr( $data['intro_heading_en'] ); ?>">
+							</div>
+							<div class="dnt-rm-field">
+								<label><?php esc_html_e( 'Intro Description (English)', 'devnahian-school-website' ); ?></label>
+								<textarea name="dnt_resource_intro_text_en" rows="3"><?php echo esc_textarea( $data['intro_text_en'] ); ?></textarea>
+							</div>
 						</div>
-					</div>
-					<div class="dnt-rm-lang-col">
-						<span class="dnt-rm-pill dnt-rm-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
-						<div class="dnt-rm-field">
-							<label><?php esc_html_e( 'Intro Heading (English)', 'devnahian-school-website' ); ?></label>
-							<input type="text" name="dnt_resource_intro_heading_en" value="<?php echo esc_attr( $data['intro_heading_en'] ); ?>">
-						</div>
-						<div class="dnt-rm-field">
-							<label><?php esc_html_e( 'Intro Description (English)', 'devnahian-school-website' ); ?></label>
-							<textarea name="dnt_resource_intro_text_en" rows="3"><?php echo esc_textarea( $data['intro_text_en'] ); ?></textarea>
-						</div>
-					</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_intro_heading_en" value="<?php echo esc_attr( $data['intro_heading_en'] ); ?>">
+						<input type="hidden" name="dnt_resource_intro_text_en" value="<?php echo esc_attr( $data['intro_text_en'] ); ?>">
+					<?php endif; ?>
 				</div>
 			</div>
 
+			<!-- 2. FEATURES / LABS CARDS WITH OPTIONAL FEATURE IMAGE & FONT AWESOME DROPDOWN -->
 			<div class="dnt-rm-box">
-				<h4 class="dnt-rm-box-title"><?php esc_html_e( '২. সুবিধাসমূহ / ল্যাব আইটেম (Feature Image + Icon + BN/EN)', 'devnahian-school-website' ); ?></h4>
-				<div class="dnt-rm-grid-2" style="margin-bottom: 14px;">
-					<div class="dnt-rm-field">
-						<label><?php esc_html_e( 'সেকশন শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
-						<input type="text" name="dnt_resource_features_heading_bn" value="<?php echo esc_attr( $data['features_heading_bn'] ); ?>">
-					</div>
-					<div class="dnt-rm-field">
-						<label><?php esc_html_e( 'Section Heading (English)', 'devnahian-school-website' ); ?></label>
-						<input type="text" name="dnt_resource_features_heading_en" value="<?php echo esc_attr( $data['features_heading_en'] ); ?>">
-					</div>
+				<h4 class="dnt-rm-box-title"><?php esc_html_e( '২. সুবিধাসমূহ / ল্যাব আইটেম (Feature Image + Icon)', 'devnahian-school-website' ); ?></h4>
+				<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>" style="margin-bottom: 14px;">
+					<?php if ( $show_bn ) : ?>
+						<div class="dnt-rm-field">
+							<label><?php esc_html_e( 'সেকশন শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+							<input type="text" name="dnt_resource_features_heading_bn" value="<?php echo esc_attr( $data['features_heading_bn'] ); ?>">
+						</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_features_heading_bn" value="<?php echo esc_attr( $data['features_heading_bn'] ); ?>">
+					<?php endif; ?>
+
+					<?php if ( $show_en ) : ?>
+						<div class="dnt-rm-field">
+							<label><?php esc_html_e( 'Section Heading (English)', 'devnahian-school-website' ); ?></label>
+							<input type="text" name="dnt_resource_features_heading_en" value="<?php echo esc_attr( $data['features_heading_en'] ); ?>">
+						</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_features_heading_en" value="<?php echo esc_attr( $data['features_heading_en'] ); ?>">
+					<?php endif; ?>
 				</div>
 
 				<div id="dnt-res-features-list">
@@ -370,30 +419,44 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 								</div>
 							</div>
 
-							<div class="dnt-rm-grid-2">
-								<div class="dnt-rm-lang-col">
-									<span class="dnt-rm-pill dnt-rm-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
-									<div class="dnt-rm-field">
-										<label><?php esc_html_e( 'আইটেম শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
-										<input type="text" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_bn]" value="<?php echo esc_attr( $feature['title_bn'] ); ?>">
+							<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>">
+								<?php if ( $show_bn ) : ?>
+									<div class="dnt-rm-lang-col">
+										<?php if ( $show_en ) : ?>
+											<span class="dnt-rm-pill dnt-rm-pill-bn"><?php esc_html_e( 'বাংলা (Primary)', 'devnahian-school-website' ); ?></span>
+										<?php endif; ?>
+										<div class="dnt-rm-field">
+											<label><?php esc_html_e( 'আইটেম শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+											<input type="text" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_bn]" value="<?php echo esc_attr( $feature['title_bn'] ); ?>">
+										</div>
+										<div class="dnt-rm-field">
+											<label><?php esc_html_e( 'আইটেম বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
+											<textarea name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_bn]" rows="2"><?php echo esc_textarea( $feature['desc_bn'] ); ?></textarea>
+										</div>
 									</div>
-									<div class="dnt-rm-field">
-										<label><?php esc_html_e( 'আইটেম বিবরণ (বাংলা)', 'devnahian-school-website' ); ?></label>
-										<textarea name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_bn]" rows="2"><?php echo esc_textarea( $feature['desc_bn'] ); ?></textarea>
-									</div>
-								</div>
+								<?php else : ?>
+									<input type="hidden" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_bn]" value="<?php echo esc_attr( $feature['title_bn'] ); ?>">
+									<input type="hidden" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_bn]" value="<?php echo esc_attr( $feature['desc_bn'] ); ?>">
+								<?php endif; ?>
 
-								<div class="dnt-rm-lang-col">
-									<span class="dnt-rm-pill dnt-rm-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
-									<div class="dnt-rm-field">
-										<label><?php esc_html_e( 'Item Title (English)', 'devnahian-school-website' ); ?></label>
-										<input type="text" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_en]" value="<?php echo esc_attr( $feature['title_en'] ); ?>">
+								<?php if ( $show_en ) : ?>
+									<div class="dnt-rm-lang-col">
+										<?php if ( $show_bn ) : ?>
+											<span class="dnt-rm-pill dnt-rm-pill-en"><?php esc_html_e( 'English (Secondary)', 'devnahian-school-website' ); ?></span>
+										<?php endif; ?>
+										<div class="dnt-rm-field">
+											<label><?php esc_html_e( 'Item Title (English)', 'devnahian-school-website' ); ?></label>
+											<input type="text" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_en]" value="<?php echo esc_attr( $feature['title_en'] ); ?>">
+										</div>
+										<div class="dnt-rm-field">
+											<label><?php esc_html_e( 'Item Description (English)', 'devnahian-school-website' ); ?></label>
+											<textarea name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_en]" rows="2"><?php echo esc_textarea( $feature['desc_en'] ); ?></textarea>
+										</div>
 									</div>
-									<div class="dnt-rm-field">
-										<label><?php esc_html_e( 'Item Description (English)', 'devnahian-school-website' ); ?></label>
-										<textarea name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_en]" rows="2"><?php echo esc_textarea( $feature['desc_en'] ); ?></textarea>
-									</div>
-								</div>
+								<?php else : ?>
+									<input type="hidden" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][title_en]" value="<?php echo esc_attr( $feature['title_en'] ); ?>">
+									<input type="hidden" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][desc_en]" value="<?php echo esc_attr( $feature['desc_en'] ); ?>">
+								<?php endif; ?>
 							</div>
 						</div>
 					<?php endforeach; ?>
@@ -401,31 +464,50 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 				<button type="button" class="button dnt-rm-btn-add" id="dnt-res-add-feature"><?php esc_html_e( '+ নতুন আইটেম যুক্ত করুন', 'devnahian-school-website' ); ?></button>
 			</div>
 
+			<!-- 3. RULES LIST -->
 			<div class="dnt-rm-box" style="margin-bottom:0;">
 				<h4 class="dnt-rm-box-title"><?php esc_html_e( '৩. নিয়মাবলী ও নির্দেশনা (Rules & Guidelines)', 'devnahian-school-website' ); ?></h4>
-				<div class="dnt-rm-grid-2" style="margin-bottom: 14px;">
-					<div class="dnt-rm-field">
-						<label><?php esc_html_e( 'নিয়মাবলী শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
-						<input type="text" name="dnt_resource_rules_heading_bn" value="<?php echo esc_attr( $data['rules_heading_bn'] ); ?>">
-					</div>
-					<div class="dnt-rm-field">
-						<label><?php esc_html_e( 'Rules Heading (English)', 'devnahian-school-website' ); ?></label>
-						<input type="text" name="dnt_resource_rules_heading_en" value="<?php echo esc_attr( $data['rules_heading_en'] ); ?>">
-					</div>
+				<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>" style="margin-bottom: 14px;">
+					<?php if ( $show_bn ) : ?>
+						<div class="dnt-rm-field">
+							<label><?php esc_html_e( 'নিয়মাবলী শিরোনাম (বাংলা)', 'devnahian-school-website' ); ?></label>
+							<input type="text" name="dnt_resource_rules_heading_bn" value="<?php echo esc_attr( $data['rules_heading_bn'] ); ?>">
+						</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_rules_heading_bn" value="<?php echo esc_attr( $data['rules_heading_bn'] ); ?>">
+					<?php endif; ?>
+
+					<?php if ( $show_en ) : ?>
+						<div class="dnt-rm-field">
+							<label><?php esc_html_e( 'Rules Heading (English)', 'devnahian-school-website' ); ?></label>
+							<input type="text" name="dnt_resource_rules_heading_en" value="<?php echo esc_attr( $data['rules_heading_en'] ); ?>">
+						</div>
+					<?php else : ?>
+						<input type="hidden" name="dnt_resource_rules_heading_en" value="<?php echo esc_attr( $data['rules_heading_en'] ); ?>">
+					<?php endif; ?>
 				</div>
 
 				<div id="dnt-res-rules-list">
 					<?php foreach ( $data['rules'] as $index => $rule ) : ?>
 						<div class="dnt-rm-card dnt-res-item">
-							<div class="dnt-rm-grid-2">
-								<div class="dnt-rm-field">
-									<label><?php esc_html_e( 'নিয়ম (বাংলা)', 'devnahian-school-website' ); ?></label>
-									<input type="text" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][bn]" value="<?php echo esc_attr( $rule['bn'] ); ?>">
-								</div>
-								<div class="dnt-rm-field">
-									<label><?php esc_html_e( 'Rule (English)', 'devnahian-school-website' ); ?></label>
-									<input type="text" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][en]" value="<?php echo esc_attr( $rule['en'] ); ?>">
-								</div>
+							<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>">
+								<?php if ( $show_bn ) : ?>
+									<div class="dnt-rm-field">
+										<label><?php esc_html_e( 'নিয়ম (বাংলা)', 'devnahian-school-website' ); ?></label>
+										<input type="text" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][bn]" value="<?php echo esc_attr( $rule['bn'] ); ?>">
+									</div>
+								<?php else : ?>
+									<input type="hidden" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][bn]" value="<?php echo esc_attr( $rule['bn'] ); ?>">
+								<?php endif; ?>
+
+								<?php if ( $show_en ) : ?>
+									<div class="dnt-rm-field">
+										<label><?php esc_html_e( 'Rule (English)', 'devnahian-school-website' ); ?></label>
+										<input type="text" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][en]" value="<?php echo esc_attr( $rule['en'] ); ?>">
+									</div>
+								<?php else : ?>
+									<input type="hidden" name="dnt_resource_rules[<?php echo esc_attr( $index ); ?>][en]" value="<?php echo esc_attr( $rule['en'] ); ?>">
+								<?php endif; ?>
 							</div>
 							<div style="margin-top:8px;text-align:right;">
 								<button type="button" class="button dnt-rm-btn-del dnt-res-remove"><?php esc_html_e( 'মুছুন', 'devnahian-school-website' ); ?></button>
@@ -440,8 +522,53 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 		<script>
 		jQuery(function($) {
 			var iconOptionsHtml = <?php echo wp_json_encode( $options ); ?>;
+			var langMode = <?php echo wp_json_encode( $lang_mode ); ?>;
+			var showBn = (langMode !== 'en_only');
+			var showEn = (langMode !== 'bn_only');
 			var featureIdx = $('#dnt-res-features-list .dnt-res-item').length;
 			var ruleIdx = $('#dnt-res-rules-list .dnt-res-item').length;
+
+			function buildFeatureCols(i) {
+				var html = '<div class="dnt-rm-grid-2' + (!(showBn && showEn) ? ' is-single' : '') + '">';
+				if (showBn) {
+					html += '<div class="dnt-rm-lang-col">' +
+						(showEn ? '<span class="dnt-rm-pill dnt-rm-pill-bn">বাংলা (Primary)</span>' : '') +
+						'<div class="dnt-rm-field"><label>আইটেম শিরোনাম (বাংলা)</label><input type="text" name="dnt_resource_features[' + i + '][title_bn]"></div>' +
+						'<div class="dnt-rm-field"><label>আইটেম বিবরণ (বাংলা)</label><textarea name="dnt_resource_features[' + i + '][desc_bn]" rows="2"></textarea></div>' +
+					'</div>';
+				} else {
+					html += '<input type="hidden" name="dnt_resource_features[' + i + '][title_bn]" value="">' +
+						'<input type="hidden" name="dnt_resource_features[' + i + '][desc_bn]" value="">';
+				}
+				if (showEn) {
+					html += '<div class="dnt-rm-lang-col">' +
+						(showBn ? '<span class="dnt-rm-pill dnt-rm-pill-en">English (Secondary)</span>' : '') +
+						'<div class="dnt-rm-field"><label>Item Title (English)</label><input type="text" name="dnt_resource_features[' + i + '][title_en]"></div>' +
+						'<div class="dnt-rm-field"><label>Item Description (English)</label><textarea name="dnt_resource_features[' + i + '][desc_en]" rows="2"></textarea></div>' +
+					'</div>';
+				} else {
+					html += '<input type="hidden" name="dnt_resource_features[' + i + '][title_en]" value="">' +
+						'<input type="hidden" name="dnt_resource_features[' + i + '][desc_en]" value="">';
+				}
+				html += '</div>';
+				return html;
+			}
+
+			function buildRuleCols(i) {
+				var html = '<div class="dnt-rm-grid-2' + (!(showBn && showEn) ? ' is-single' : '') + '">';
+				if (showBn) {
+					html += '<div class="dnt-rm-field"><label>নিয়ম (বাংলা)</label><input type="text" name="dnt_resource_rules[' + i + '][bn]"></div>';
+				} else {
+					html += '<input type="hidden" name="dnt_resource_rules[' + i + '][bn]" value="">';
+				}
+				if (showEn) {
+					html += '<div class="dnt-rm-field"><label>Rule (English)</label><input type="text" name="dnt_resource_rules[' + i + '][en]"></div>';
+				} else {
+					html += '<input type="hidden" name="dnt_resource_rules[' + i + '][en]" value="">';
+				}
+				html += '</div>';
+				return html;
+			}
 
 			$(document).on('change', '.dnt-rm-icon-select', function() {
 				var cls = $(this).val() || 'fa-solid fa-flask';
@@ -511,18 +638,7 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 								'</div>' +
 							'</div>' +
 						'</div>' +
-						'<div class="dnt-rm-grid-2">' +
-							'<div class="dnt-rm-lang-col">' +
-								'<span class="dnt-rm-pill dnt-rm-pill-bn">বাংলা (Primary)</span>' +
-								'<div class="dnt-rm-field"><label>আইটেম শিরোনাম (বাংলা)</label><input type="text" name="dnt_resource_features[' + i + '][title_bn]"></div>' +
-								'<div class="dnt-rm-field"><label>আইটেম বিবরণ (বাংলা)</label><textarea name="dnt_resource_features[' + i + '][desc_bn]" rows="2"></textarea></div>' +
-							'</div>' +
-							'<div class="dnt-rm-lang-col">' +
-								'<span class="dnt-rm-pill dnt-rm-pill-en">English (Secondary)</span>' +
-								'<div class="dnt-rm-field"><label>Item Title (English)</label><input type="text" name="dnt_resource_features[' + i + '][title_en]"></div>' +
-								'<div class="dnt-rm-field"><label>Item Description (English)</label><textarea name="dnt_resource_features[' + i + '][desc_en]" rows="2"></textarea></div>' +
-							'</div>' +
-						'</div>' +
+						buildFeatureCols(i) +
 					'</div>'
 				);
 			});
@@ -531,10 +647,7 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 				var i = ruleIdx++;
 				$('#dnt-res-rules-list').append(
 					'<div class="dnt-rm-card dnt-res-item">' +
-						'<div class="dnt-rm-grid-2">' +
-							'<div class="dnt-rm-field"><label>নিয়ম (বাংলা)</label><input type="text" name="dnt_resource_rules[' + i + '][bn]"></div>' +
-							'<div class="dnt-rm-field"><label>Rule (English)</label><input type="text" name="dnt_resource_rules[' + i + '][en]"></div>' +
-						'</div>' +
+						buildRuleCols(i) +
 						'<div style="margin-top:8px;text-align:right;"><button type="button" class="button dnt-rm-btn-del dnt-res-remove">মুছুন</button></div>' +
 					'</div>'
 				);

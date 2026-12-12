@@ -17,11 +17,41 @@ if ( ! defined( 'DEVNAHIAN_THEME_VERSION' ) ) {
 }
 
 /**
+ * Get configured site language mode:
+ * - 'both'    : Bangla & English with switcher (default)
+ * - 'bn_only' : Bangla only
+ * - 'en_only' : English only
+ *
+ * @return string
+ */
+function devnahian_get_language_mode() {
+	$mode = get_option( 'devnahian_language_mode', 'both' );
+	$mode = sanitize_key( (string) $mode );
+	if ( in_array( $mode, array( 'both', 'bn_only', 'en_only' ), true ) ) {
+		return apply_filters( 'devnahian_language_mode', $mode );
+	}
+	return apply_filters( 'devnahian_language_mode', 'both' );
+}
+
+/**
+ * Check whether frontend language switcher should be displayed.
+ *
+ * @return bool
+ */
+function devnahian_is_language_switcher_enabled() {
+	return 'both' === devnahian_get_language_mode();
+}
+
+/**
  * Handle Language Switcher Request (?lang=bn or ?lang=en) & Persist via Cookie.
  */
 add_action(
 	'init',
 	function () {
+		if ( 'both' !== devnahian_get_language_mode() ) {
+			return;
+		}
+
 		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
@@ -42,39 +72,21 @@ add_action(
 );
 
 /**
- * Filter WordPress locale on frontend based on active language cookie/query.
- */
-add_filter(
-	'locale',
-	function ( $locale ) {
-		if ( is_admin() ) {
-			return $locale;
-		}
-
-		$lang = 'bn';
-		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
-				$lang = $req_lang;
-			}
-		} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
-			$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
-			if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
-				$lang = $cookie_lang;
-			}
-		}
-
-		return ( 'en' === $lang ) ? 'en_US' : 'bn_BD';
-	},
-	20
-);
-
-/**
  * Get active language code ('bn' as primary fallback, 'en' as secondary).
  *
  * @return string
  */
 function devnahian_get_current_lang() {
+	$mode = devnahian_get_language_mode();
+
+	if ( 'bn_only' === $mode ) {
+		return apply_filters( 'devnahian_current_lang', 'bn' );
+	}
+
+	if ( 'en_only' === $mode ) {
+		return apply_filters( 'devnahian_current_lang', 'en' );
+	}
+
 	$lang = 'bn';
 
 	if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -101,6 +113,22 @@ function devnahian_get_current_lang() {
 }
 
 /**
+ * Filter WordPress locale on frontend based on active language mode/cookie/query.
+ */
+add_filter(
+	'locale',
+	function ( $locale ) {
+		if ( is_admin() ) {
+			return $locale;
+		}
+
+		$lang = devnahian_get_current_lang();
+		return ( 'en' === $lang ) ? 'en_US' : 'bn_BD';
+	},
+	20
+);
+
+/**
  * Helper for bilingual strings with Bangla ('bn') as primary and English ('en') as secondary.
  *
  * @param string $bn Primary Bangla text.
@@ -108,13 +136,22 @@ function devnahian_get_current_lang() {
  * @return string
  */
 function devnahian_t( $bn, $en = '' ) {
+	$mode = devnahian_get_language_mode();
 	$lang = devnahian_get_current_lang();
+
+	if ( 'en_only' === $mode ) {
+		return '' !== $en ? $en : $bn;
+	}
+
+	if ( 'bn_only' === $mode ) {
+		return '' !== $bn ? $bn : $en;
+	}
 
 	if ( 'en' === $lang && '' !== $en ) {
 		return $en;
 	}
 
-	return $bn;
+	return '' !== $bn ? $bn : $en;
 }
 
 /**
@@ -201,6 +238,9 @@ $devnahian_includes = array(
 	'/inc/page-sidebar.php',
 	'/inc/page-resource-metaboxes.php',
 	'/inc/page-staff-metaboxes.php',
+	'/inc/page-about-metaboxes.php',
+	'/inc/page-admission-metaboxes.php',
+	'/inc/page-exam-rules-metaboxes.php',
 	'/inc/page-contact-metabox.php',
 );
 
@@ -217,6 +257,9 @@ foreach ( $devnahian_includes as $devnahian_inc_rel ) {
 add_action(
 	'wp_nav_menu_item_custom_fields',
 	function ( $item_id ) {
+		if ( 'bn_only' === devnahian_get_language_mode() ) {
+			return;
+		}
 		$title_en = get_post_meta( $item_id, '_dnt_menu_item_title_en', true );
 		?>
 		<p class="field-dnt-title-en description description-wide">
@@ -256,10 +299,7 @@ add_filter(
 			return $title;
 		}
 
-		$is_en = function_exists( 'devnahian_get_current_lang' )
-			? ( 'en' === devnahian_get_current_lang() )
-			: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
-
+		$is_en = ( 'en' === devnahian_get_current_lang() );
 		if ( $is_en ) {
 			$title_en = get_post_meta( $menu_item->ID, '_dnt_menu_item_title_en', true );
 			if ( is_string( $title_en ) && '' !== trim( $title_en ) ) {
@@ -563,9 +603,15 @@ add_action(
 				var tpl = ($('#page_template').val() || '').toLowerCase();
 				var isStaff = tpl.indexOf('template-staff') !== -1 || tpl.indexOf('teachers-') !== -1 || tpl.indexOf('offices-list') !== -1 || tpl.indexOf('staff-list') !== -1;
 				var isResource = tpl.indexOf('template-resource') !== -1 || tpl === 'resource.php';
+				var isAbout = tpl.indexOf('template-about') !== -1 || tpl === 'about.php';
+				var isAdmission = tpl.indexOf('template-admission') !== -1 || tpl.indexOf('admission') !== -1;
+				var isExamRules = tpl.indexOf('template-exam-rules') !== -1 || tpl.indexOf('exam-rules') !== -1;
 
 				$('#devnahian_template_staff_directory_metabox').toggle(isStaff);
 				$('#devnahian_template_resource_metabox').toggle(isResource);
+				$('#devnahian_template_about_metabox').toggle(isAbout);
+				$('#devnahian_template_admission_metabox').toggle(isAdmission);
+				$('#devnahian_template_exam_rules_metabox').toggle(isExamRules);
 			}
 			toggleTemplateMetaboxes();
 			$(document).on('change', '#page_template', toggleTemplateMetaboxes);

@@ -98,10 +98,6 @@ $logout_url = wp_nonce_url(
 	'dnt_logout_action'
 );
 
-$active_lang   = function_exists( 'devnahian_get_current_lang' ) ? devnahian_get_current_lang() : 'bn';
-$bn_switch_url = add_query_arg( 'lang', 'bn' );
-$en_switch_url = add_query_arg( 'lang', 'en' );
-
 // Dynamic School Settings (Bilingual resolved).
 $school_settings = function_exists( 'devnahian_get_theme_school_settings' ) ? devnahian_get_theme_school_settings() : array();
 $header_email    = ! empty( $school_settings['email'] ) ? $school_settings['email'] : '';
@@ -109,6 +105,22 @@ $header_phone    = ! empty( $school_settings['phone'] ) ? $school_settings['phon
 $header_logo     = ! empty( $school_settings['logo_url'] ) ? $school_settings['logo_url'] : get_template_directory_uri() . '/assets/img/logo.png';
 $school_name     = ! empty( $school_settings['school_name'] ) ? $school_settings['school_name'] : get_bloginfo( 'name' );
 $school_tagline  = ! empty( $school_settings['school_tagline'] ) ? $school_settings['school_tagline'] : get_bloginfo( 'description' );
+
+$lang_mode = function_exists( 'devnahian_get_language_mode' )
+	? devnahian_get_language_mode()
+	: ( ! empty( $school_settings['language_mode'] ) ? sanitize_key( (string) $school_settings['language_mode'] ) : 'both' );
+$show_lang_switcher = function_exists( 'devnahian_is_language_switcher_enabled' )
+	? devnahian_is_language_switcher_enabled()
+	: ( 'both' === $lang_mode );
+
+$default_lang = ! empty( $school_settings['default_language'] ) ? sanitize_key( (string) $school_settings['default_language'] ) : 'bn';
+if ( ! in_array( $default_lang, array( 'bn', 'en' ), true ) ) {
+	$default_lang = 'bn';
+}
+
+$active_lang   = function_exists( 'devnahian_get_current_lang' ) ? devnahian_get_current_lang() : $default_lang;
+$bn_switch_url = add_query_arg( 'lang', 'bn' );
+$en_switch_url = add_query_arg( 'lang', 'en' );
 
 $profile_title_prefix = function_exists( 'devnahian_t' ) ? devnahian_t( 'প্রোফাইল: %s', 'Profile: %s' ) : 'প্রোফাইল: %s';
 $logout_label         = function_exists( 'devnahian_t' ) ? devnahian_t( 'লগআউট', 'Logout' ) : 'লগআউট';
@@ -147,26 +159,29 @@ $login_label          = function_exists( 'devnahian_t' ) ? devnahian_t( 'অ্�
 					</div>
 				<?php endif; ?>
 			</div>
-			<div class="dnt-topbar-right">
-				<div class="dnt-lang-switcher" role="group" aria-label="<?php esc_attr_e( 'Language Switcher', 'devnahian-school-website' ); ?>" data-default-lang="bn" data-active-lang="<?php echo esc_attr( $active_lang ); ?>">
-					<a href="<?php echo esc_url( $bn_switch_url ); ?>"
-					   class="dnt-lang-btn <?php echo ( 'bn' === $active_lang ) ? 'is-active' : ''; ?>"
-					   data-lang="bn"
-					   aria-pressed="<?php echo ( 'bn' === $active_lang ) ? 'true' : 'false'; ?>"
-					   style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"
-					   onclick="document.cookie='dnt_active_lang=bn;path=/;max-age=2592000';">
-						<?php esc_html_e( 'বাংলা', 'devnahian-school-website' ); ?>
-					</a>
-					<a href="<?php echo esc_url( $en_switch_url ); ?>"
-					   class="dnt-lang-btn <?php echo ( 'en' === $active_lang ) ? 'is-active' : ''; ?>"
-					   data-lang="en"
-					   aria-pressed="<?php echo ( 'en' === $active_lang ) ? 'true' : 'false'; ?>"
-					   style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"
-					   onclick="document.cookie='dnt_active_lang=en;path=/;max-age=2592000';">
-						<?php esc_html_e( 'English', 'devnahian-school-website' ); ?>
-					</a>
+
+			<?php if ( $show_lang_switcher ) : ?>
+				<div class="dnt-topbar-right">
+					<div class="dnt-lang-switcher" role="group" aria-label="<?php esc_attr_e( 'Language Switcher', 'devnahian-school-website' ); ?>" data-default-lang="<?php echo esc_attr( $default_lang ); ?>" data-active-lang="<?php echo esc_attr( $active_lang ); ?>">
+						<a href="<?php echo esc_url( $bn_switch_url ); ?>"
+						   class="dnt-lang-btn <?php echo ( 'bn' === $active_lang ) ? 'is-active' : ''; ?>"
+						   data-lang="bn"
+						   aria-pressed="<?php echo ( 'bn' === $active_lang ) ? 'true' : 'false'; ?>"
+						   style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"
+						   onclick="document.cookie='dnt_active_lang=bn;path=/;max-age=2592000';">
+							<?php esc_html_e( 'বাংলা', 'devnahian-school-website' ); ?>
+						</a>
+						<a href="<?php echo esc_url( $en_switch_url ); ?>"
+						   class="dnt-lang-btn <?php echo ( 'en' === $active_lang ) ? 'is-active' : ''; ?>"
+						   data-lang="en"
+						   aria-pressed="<?php echo ( 'en' === $active_lang ) ? 'true' : 'false'; ?>"
+						   style="text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"
+						   onclick="document.cookie='dnt_active_lang=en;path=/;max-age=2592000';">
+							<?php esc_html_e( 'English', 'devnahian-school-website' ); ?>
+						</a>
+					</div>
 				</div>
-			</div>
+			<?php endif; ?>
 		</div>
 	</div>
 
