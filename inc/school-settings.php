@@ -382,14 +382,7 @@ if ( ! function_exists( 'devnahian_handle_school_settings_form_submit' ) ) {
 			return;
 		}
 
-		$is_settings_page = isset( $_GET['page'] ) && 'devnahian-school-settings' === sanitize_key( wp_unslash( $_GET['page'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$has_nonce        = isset( $_POST['devnahian_theme_school_nonce'] );
-
-		if ( ! $is_settings_page && ! $has_nonce ) {
-			return;
-		}
-
-		if ( ! $has_nonce ) {
+		if ( ! isset( $_POST['devnahian_theme_school_nonce'] ) ) {
 			return;
 		}
 
@@ -402,8 +395,8 @@ if ( ! function_exists( 'devnahian_handle_school_settings_form_submit' ) ) {
 			wp_safe_redirect(
 				add_query_arg(
 					array(
-						'page'           => 'devnahian-school-settings',
-						'dnt_ss_status'  => 'nonce_error',
+						'page'          => 'devnahian-school-settings',
+						'dnt_ss_status' => 'nonce_error',
 					),
 					admin_url( 'themes.php' )
 				)
@@ -963,6 +956,7 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 				line-height: 1.2;
 				border-radius: 6px;
 				box-shadow: none;
+				cursor: pointer;
 				transition: all 0.2s ease;
 			}
 			.dnt-ss-wrap .button.dnt-ss-btn-primary .dashicons,
@@ -1014,6 +1008,8 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 				flex-wrap: wrap;
 				gap: 12px;
 				width: 100%;
+				position: relative;
+				z-index: 5;
 				box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
 			}
 			.dnt-ss-footer-hint { color: #64748b; font-size: 12.5px; }
@@ -1049,6 +1045,7 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 		$media_title = esc_js( __( 'ছবি নির্বাচন করুন', 'devnahian-school-website' ) );
 		$media_btn   = esc_js( __( 'ছবি ব্যবহার করুন', 'devnahian-school-website' ) );
 		$no_img_text = esc_js( __( 'কোনো ছবি নির্বাচিত নেই', 'devnahian-school-website' ) );
+		$saving_text = esc_js( __( 'সংরক্ষণ হচ্ছে...', 'devnahian-school-website' ) );
 
 		$admin_js = "
 			jQuery(document).ready(function($) {
@@ -1116,8 +1113,11 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 					});
 				});
 
-				// Prevent max_input_vars overflow: disable untouched empty page breadcrumb fields before submit.
-				$('#dnt-school-settings-form').on('submit', function() {
+				function prepareAndSubmitSchoolSettings() {
+					var form = document.getElementById('dnt-school-settings-form');
+					if (!form) {
+						return;
+					}
 					$('.dnt-ss-page-accordion').each(function() {
 						var acc = $(this);
 						var hasVal = false;
@@ -1130,6 +1130,13 @@ if ( ! function_exists( 'devnahian_enqueue_school_settings_assets' ) ) {
 							acc.find('input').prop('disabled', true);
 						}
 					});
+					$('#dnt_save_settings_btn').prop('disabled', true).find('.dnt-save-btn-label').text('" . $saving_text . "');
+					HTMLFormElement.prototype.submit.call(form);
+				}
+
+				$('#dnt_save_settings_btn').on('click', function(e) {
+					e.preventDefault();
+					prepareAndSubmitSchoolSettings();
 				});
 
 				$(document).on('input change', '.dnt-color-picker', function() {
@@ -1272,8 +1279,9 @@ if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
 				</span>
 			</div>
 
-			<form id="dnt-school-settings-form" method="post" action="<?php echo esc_url( admin_url( 'themes.php?page=devnahian-school-settings' ) ); ?>">
+			<form id="dnt-school-settings-form" method="post" action="<?php echo esc_url( admin_url( 'themes.php?page=devnahian-school-settings' ) ); ?>" novalidate>
 				<?php wp_nonce_field( 'devnahian_theme_school_settings_action', 'devnahian_theme_school_nonce' ); ?>
+				<input type="hidden" name="devnahian_save_theme_school_settings" value="1">
 				<input type="hidden" id="dnt_active_tab" name="dnt_active_tab" value="<?php echo esc_attr( $current_tab ); ?>">
 
 				<div class="dnt-ss-workspace">
@@ -1871,9 +1879,9 @@ if ( ! function_exists( 'devnahian_render_appearance_school_settings_page' ) ) {
 						<!-- SAVE BAR -->
 						<div class="dnt-ss-footer-bar">
 							<span class="dnt-ss-footer-hint"><?php esc_html_e( 'পরিবর্তনগুলো সংরক্ষণ করতে ডানপাশের বাটনে ক্লিক করুন।', 'devnahian-school-website' ); ?></span>
-							<button type="submit" name="devnahian_save_theme_school_settings" value="1" class="button dnt-ss-submit-btn">
+							<button type="button" id="dnt_save_settings_btn" class="button dnt-ss-submit-btn">
 								<span class="dashicons dashicons-saved"></span>
-								<span><?php esc_html_e( 'সেটিংস সংরক্ষণ করুন', 'devnahian-school-website' ); ?></span>
+								<span class="dnt-save-btn-label"><?php esc_html_e( 'সেটিংস সংরক্ষণ করুন', 'devnahian-school-website' ); ?></span>
 							</button>
 						</div>
 
