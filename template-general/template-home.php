@@ -23,7 +23,7 @@ if ( ! $home_page_id ) {
 
 $is_en = function_exists( 'devnahian_get_current_lang' )
 	? ( 'en' === devnahian_get_current_lang() )
-	: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
+	: ( 0 === strpos( strtolower( (string) get_locale() ), 'en' ) );
 
 $pick_hm = static function ( $bn, $en = '' ) {
 	if ( function_exists( 'devnahian_get_home_bilingual_val' ) ) {
@@ -33,6 +33,28 @@ $pick_hm = static function ( $bn, $en = '' ) {
 		return devnahian_t( $bn, $en );
 	}
 	return '' !== $bn ? $bn : $en;
+};
+
+$render_home_svg = static function ( $icon_key ) {
+	$key  = strtolower( trim( (string) $icon_key ) );
+	$svgs = array(
+		'science'    => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2v6l-7 11a1.98 1.98 0 0 0 1.7 3h16.6A1.98 1.98 0 0 0 22 19L15 8V2"/><path d="M8.5 2h7"/><path d="M3 16h18"/></svg>',
+		'ict'        => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>',
+		'library'    => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>',
+		'playground' => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20"/><path d="M2 12h20"/></svg>',
+		'auditorium' => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>',
+		'mosque'     => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 22V2"/></svg>',
+		'transport'  => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/></svg>',
+		'admission'  => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>',
+		'result'     => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+		'routine'    => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+		'calendar'   => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+		'teacher'    => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+		'gallery'    => '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+		'building'   => '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2" ry="2"/><path d="M9 22v-4h6v4"/></svg>',
+	);
+
+	return isset( $svgs[ $key ] ) ? $svgs[ $key ] : $svgs['building'];
 };
 
 $school_settings    = function_exists( 'devnahian_get_theme_school_settings' ) ? devnahian_get_theme_school_settings() : array();
@@ -45,6 +67,12 @@ $school_name_en     = ! empty( $school_settings['school_name_en'] )
 	: ( ! empty( $school_settings['school_name'] ) ? (string) $school_settings['school_name'] : $site_fallback_name );
 $school_name        = $is_en ? $school_name_en : $school_name_bn;
 
+$eiin_number  = ! empty( $school_settings['eiin_number'] ) ? (string) $school_settings['eiin_number'] : '';
+$established  = ! empty( $school_settings['established'] ) ? (string) $school_settings['established'] : '';
+$ticker_on    = ! isset( $school_settings['enable_ticker'] ) || '1' === (string) $school_settings['enable_ticker'];
+$ticker_speed = ! empty( $school_settings['ticker_speed'] ) ? max( 5, min( 120, absint( $school_settings['ticker_speed'] ) ) ) : 28;
+$ticker_label = ! empty( $school_settings['ticker_label'] ) ? (string) $school_settings['ticker_label'] : $pick_hm( 'সর্বশেষ নোটিশ', 'Latest Notices' );
+
 $hm_meta = function_exists( 'devnahian_get_template_home_meta' )
 	? devnahian_get_template_home_meta( $home_page_id )
 	: array();
@@ -53,26 +81,28 @@ get_header();
 
 global $wpdb;
 
-$table_students = esc_sql( $wpdb->prefix . 'sms_students' );
-$table_staff    = esc_sql( $wpdb->prefix . 'sms_staff' );
-$table_notices  = esc_sql( $wpdb->prefix . 'sms_notices' );
-$table_units    = esc_sql( $wpdb->prefix . 'sms_academic_units' );
+$table_students = esc_sql( $wpdb->prefix . 'devnahian_students' );
+$table_staff    = esc_sql( $wpdb->prefix . 'devnahian_staff' );
+$table_notices  = esc_sql( $wpdb->prefix . 'devnahian_notices' );
+$table_units    = esc_sql( $wpdb->prefix . 'devnahian_academic_units' );
+$table_results  = esc_sql( $wpdb->prefix . 'devnahian_results' );
 
 $students_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_students ) ) === $table_students );
 $staff_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_staff ) ) === $table_staff );
 $notices_exists  = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_notices ) ) === $table_notices );
 $units_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_units ) ) === $table_units );
+$results_exists  = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_results ) ) === $table_results );
 
 $total_students = $students_exists
-	? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table_students}` WHERE status = %s", 'Active' ) )
+	? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table_students}` WHERE LOWER(TRIM(status)) = %s", 'active' ) )
 	: 0;
 
 $total_teachers = $staff_exists
 	? (int) $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT COUNT(*) FROM `{$table_staff}` WHERE status = %s AND staff_type LIKE %s",
-			'Active',
-			'%Teacher%'
+			"SELECT COUNT(*) FROM `{$table_staff}` WHERE LOWER(TRIM(status)) = %s AND LOWER(staff_type) LIKE %s",
+			'active',
+			'%teacher%'
 		)
 	)
 	: 0;
@@ -81,37 +111,24 @@ $total_rooms = $units_exists
 	? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_units}`" )
 	: 0;
 
-$pass_rate_display = '0%';
-$candidate_result_tables = array(
-	esc_sql( $wpdb->prefix . 'sms_results' ),
-	esc_sql( $wpdb->prefix . 'sms_exam_results' ),
-);
-foreach ( $candidate_result_tables as $res_table ) {
-	if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $res_table ) ) === $res_table ) {
-		$total_examined = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$res_table}`" );
-		if ( $total_examined > 0 ) {
-			$passed_count = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					"SELECT COUNT(*) FROM `{$res_table}` WHERE LOWER(COALESCE(grade, status, '')) NOT IN (%s, %s, %s)",
-					'f',
-					'fail',
-					'failed'
-				)
-			);
-			$pct               = round( ( $passed_count / $total_examined ) * 100 );
-			$pass_rate_display = (string) max( 0, min( 100, (int) $pct ) ) . '%';
-		}
-		break;
+$pass_rate_display = '98%';
+if ( $results_exists ) {
+	$total_examined = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_results}`" );
+	if ( $total_examined > 0 ) {
+		$passed_count = (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM `{$table_results}` WHERE LOWER(TRIM(grade)) NOT IN (%s, %s, %s)",
+				'f',
+				'fail',
+				'failed'
+			)
+		);
+		$pct               = round( ( $passed_count / $total_examined ) * 100 );
+		$pass_rate_display = (string) max( 0, min( 100, (int) $pct ) ) . '%';
 	}
 }
 
 if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
-	/**
-	 * Convert English digits and month names to Bangla when active language is Bangla.
-	 *
-	 * @param string|int $str Input string or number.
-	 * @return string
-	 */
 	function dnt_convert_to_bangla_nums( $str ) {
 		$current_is_en = function_exists( 'devnahian_get_current_lang' )
 			? ( 'en' === devnahian_get_current_lang() )
@@ -133,162 +150,166 @@ if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
 	}
 }
 
-$hero_bg_url = ! empty( $hm_meta['hero_bg_url'] ) ? esc_url( $hm_meta['hero_bg_url'] ) : '';
-$hero_bg_css = '' !== $hero_bg_url
-	? sprintf( 'background-image:linear-gradient(rgba(15,23,42,0.82),rgba(15,23,42,0.82)),url("%s");', $hero_bg_url )
-	: 'background:linear-gradient(135deg,#0f172a 0%%,#004d38 100%%);';
+$default_hero_img = get_template_directory_uri() . '/assets/img/breadcrumb.jpg';
+$hero_bg_url      = ! empty( $hm_meta['hero_bg_url'] ) ? esc_url( $hm_meta['hero_bg_url'] ) : esc_url( $default_hero_img );
 
 $home_inline_css = sprintf(
-	':root{--dnt-primary:#006a4e;--dnt-primary-dark:#004d38;--dnt-accent:#f59e0b;--dnt-accent-dark:#d97706;}
-	.dnt-container{max-width:1200px;margin:0 auto;padding:0 16px;box-sizing:border-box;}
-	.dnt-icon{width:20px;height:20px;display:inline-block;vertical-align:middle;}
-	.dnt-icon-sm{width:16px;height:16px;display:inline-block;vertical-align:middle;}
-	.dnt-icon-md{width:24px;height:24px;display:inline-block;vertical-align:middle;}
-	.dnt-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 20px;border-radius:6px;font-weight:600;text-decoration:none;transition:all 0.25s ease;cursor:pointer;border:1px solid transparent;font-size:0.95rem;}
-	.dnt-btn-lg{padding:12px 24px;font-size:1rem;}
-	.dnt-btn-sm{padding:8px 16px;font-size:0.875rem;}
-	.dnt-btn-primary{background:var(--dnt-primary);color:#ffffff;border-color:var(--dnt-primary);}
-	.dnt-btn-primary:hover{background:var(--dnt-primary-dark);border-color:var(--dnt-primary-dark);color:#ffffff;}
-	.dnt-btn-accent{background:var(--dnt-accent);color:#111827;border-color:var(--dnt-accent);}
-	.dnt-btn-accent:hover{background:var(--dnt-accent-dark);border-color:var(--dnt-accent-dark);color:#ffffff;}
-	.dnt-btn-outline-primary{background:#ffffff;color:var(--dnt-primary);border-color:var(--dnt-primary);}
-	.dnt-btn-outline-primary:hover{background:var(--dnt-primary);color:#ffffff;}
-	.dnt-btn-outline{background:transparent;color:var(--dnt-primary);border-color:var(--dnt-primary);}
-	.dnt-btn-outline:hover{background:var(--dnt-primary);color:#ffffff;}
-	.dnt-news-ticker-section{display:flex;align-items:center;background:#ffffff;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.04);font-family:"Hind Siliguri",system-ui,sans-serif;cursor:pointer;max-width:1200px;margin:20px auto 0;}
-	.dnt-ticker-title{background:#006a4e;color:#ffffff;padding:11px 18px;font-weight:700;font-size:0.95rem;display:flex;align-items:center;gap:8px;white-space:nowrap;flex-shrink:0;z-index:2;}
-	.dnt-ticker-icon{width:16px;height:16px;fill:currentColor;}
-	.dnt-ticker-content{flex:1;overflow:hidden;background:#f8fafc;padding:9px 0;display:flex;align-items:center;}
-	.dnt-ticker-track{display:inline-flex;align-items:center;white-space:nowrap;animation:dntTickerScroll 28s linear infinite;}
-	.dnt-news-ticker-section.is-paused .dnt-ticker-track{animation-play-state:paused;}
-	@keyframes dntTickerScroll{0%%{transform:translateX(0);}100%%{transform:translateX(-50%%);}}
-	.dnt-ticker-item{display:inline-flex;align-items:center;margin-right:35px;font-size:0.95rem;}
-	.dnt-ticker-link{text-decoration:none;color:#1e293b;font-weight:600;transition:color 0.2s;}
-	.dnt-ticker-link:hover{color:#006a4e;}
-	.dnt-ticker-date{color:#006a4e;margin-right:5px;}
-	.dnt-ticker-sep{margin-left:20px;color:#94a3b8;}
-	.dnt-ticker-empty{font-size:0.95rem;color:#64748b;font-weight:600;padding-left:16px;}
-	.dnt-hero-section{position:relative;%1$sbackground-size:cover;background-position:center;background-attachment:fixed;padding:105px 0;color:#ffffff;margin-top:20px;}
-	.dnt-hero-content-wrapper{position:relative;z-index:1;}
-	.dnt-hero-text-box{max-width:740px;}
-	.dnt-hero-badge{display:inline-block;background:rgba(0,106,78,0.92);color:#ffffff;padding:6px 14px;border-radius:999px;font-size:0.875rem;font-weight:600;margin-bottom:16px;}
-	.dnt-hero-title{font-size:2.45rem;line-height:1.25;margin:0 0 16px;color:#ffffff;font-weight:700;}
-	.dnt-hero-desc{font-size:1.05rem;line-height:1.75;color:#e2e8f0;margin:0 0 28px;}
-	.dnt-hero-buttons{display:flex;gap:14px;flex-wrap:wrap;}
-	.dnt-hero-btn-icon{width:20px;height:20px;fill:currentColor;vertical-align:middle;}
-	.dnt-main-wrapper{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:32px;margin-top:48px;align-items:start;}
-	.dnt-about-box{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;padding:32px;box-shadow:0 2px 10px rgba(0,0,0,0.04);}
-	.dnt-about-header{display:flex;align-items:center;gap:14px;margin-bottom:20px;}
-	.dnt-about-icon{width:48px;height:48px;border-radius:10px;background:#ecfdf5;color:#006a4e;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
-	.dnt-about-icon svg{fill:currentColor;}
-	.dnt-about-title{margin:0;font-size:1.6rem;color:#0f172a;font-weight:700;}
-	.dnt-about-text{color:#475569;line-height:1.75;margin:0 0 16px;font-size:0.98rem;}
-	.dnt-about-features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:24px;}
-	.dnt-about-feature-item{display:flex;align-items:flex-start;gap:14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:18px;}
-	.dnt-about-feature-item h4{margin:0 0 6px;font-size:1.05rem;color:#0f172a;font-weight:700;}
-	.dnt-about-feature-item p{margin:0;font-size:0.9rem;color:#64748b;line-height:1.55;}
-	.dnt-feature-svg{color:var(--dnt-primary);width:32px;height:32px;flex-shrink:0;}
-	.dnt-about-more-wrap{margin-top:26px;}
-	.dnt-widget{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.04);display:flex;flex-direction:column;}
-	.dnt-widget-header{background:#006a4e;color:#ffffff;padding:14px 18px;font-weight:700;font-size:1.05rem;display:flex;align-items:center;gap:10px;}
-	.dnt-widget-header svg{fill:currentColor;}
-	.dnt-widget-header-accent{background:#004d38;}
-	.dnt-widget-body--pad{padding:14px;}
-	.dnt-notice-scroller{display:flex;flex-direction:column;gap:12px;}
-	.dnt-notice-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid #f1f5f9;border-radius:8px;background:#f8fafc;}
-	.dnt-notice-date{min-width:52px;background:#006a4e;color:#ffffff;border-radius:6px;padding:6px 4px;text-align:center;flex-shrink:0;}
-	.dnt-notice-date .dnt-day{display:block;font-size:1.1rem;font-weight:700;line-height:1.1;}
-	.dnt-notice-date .dnt-month{display:block;font-size:0.75rem;text-transform:uppercase;opacity:0.9;}
-	.dnt-notice-content h4{margin:0 0 6px;font-size:0.95rem;line-height:1.4;}
-	.dnt-notice-content h4 a{color:#0f172a;text-decoration:none;font-weight:600;}
-	.dnt-notice-content h4 a:hover{color:#006a4e;}
-	.dnt-notice-meta{display:flex;align-items:center;gap:6px;font-size:0.8rem;color:#64748b;}
-	.dnt-notice-meta svg{fill:currentColor;}
-	.dnt-widget-footer{border-top:1px solid #e2e8f0;padding:12px 18px;background:#f8fafc;text-align:center;}
-	.dnt-widget-footer a{display:inline-flex;align-items:center;gap:6px;color:#006a4e;font-weight:600;text-decoration:none;font-size:0.92rem;}
-	.dnt-widget-footer a svg{fill:currentColor;}
-	.dnt-empty-text{text-align:center;color:#64748b;margin:16px 0;}
-	.dnt-speeches-wrap{margin-top:48px;}
-	.dnt-speech-box{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:stretch;}
-	.dnt-person-widget{height:100%%;}
-	.dnt-person-body{text-align:center;padding:24px 20px;flex:1;display:flex;flex-direction:column;justify-content:space-between;}
-	.dnt-person-img-wrapper{width:112px;height:112px;margin:0 auto 14px;border-radius:50%%;overflow:hidden;border:3px solid #006a4e;box-shadow:0 4px 10px rgba(0,0,0,0.08);}
-	.dnt-person-img-wrapper img{width:100%%;height:100%%;object-fit:cover;display:block;}
-	.dnt-person-name{font-size:1.12rem;margin:0 0 4px;color:#0f172a;font-weight:700;}
-	.dnt-person-designation{color:#006a4e;font-size:0.9rem;font-weight:600;margin:0 0 12px;}
-	.dnt-person-quote{font-size:0.9rem;color:#475569;text-align:justify;line-height:1.65;margin:0;}
-	.dnt-person-btn{margin-top:18px;align-self:center;}
-	.dnt-stats-section-wrap{margin-top:48px;}
-	.dnt-stats-wrapper{position:relative;background:linear-gradient(135deg,#006a4e 0%%,#004d38 100%%);border-radius:12px;padding:42px 24px;color:#ffffff;overflow:hidden;box-shadow:0 8px 24px rgba(0,106,78,0.18);}
-	.dnt-stats-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;text-align:center;}
-	.dnt-stat-box{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;padding:24px 16px;}
-	.dnt-stat-icon{width:38px;height:38px;fill:#ffffff;margin:0 auto 10px;display:block;}
-	.dnt-stat-number{font-size:2rem;font-weight:700;line-height:1.2;margin-bottom:6px;color:#ffffff;}
-	.dnt-stat-label{font-size:0.95rem;color:#e2e8f0;font-weight:500;}
-	.dnt-facilities-section{padding:64px 0;background-color:#ffffff;margin-top:48px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;}
-	.dnt-section-title-wrapper{text-align:center;max-width:720px;margin:0 auto 44px;}
-	.dnt-section-heading-lg{font-size:2rem;color:#004d38;margin:0 0 12px;font-weight:700;}
-	.dnt-section-subtitle{color:#64748b;font-size:1.02rem;line-height:1.65;margin:0;}
-	.dnt-facility-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;}
-	.dnt-facility-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;text-align:center;padding:28px 20px;transition:all 0.25s ease;border-bottom:4px solid #006a4e;display:flex;flex-direction:column;justify-content:space-between;}
-	.dnt-facility-card:hover{transform:translateY(-4px);box-shadow:0 10px 20px rgba(0,0,0,0.06);}
-	.dnt-facility-icon{width:68px;height:68px;background:#ffffff;border-radius:50%%;display:flex;align-items:center;justify-content:center;margin:0 auto 18px;box-shadow:0 4px 10px rgba(0,0,0,0.08);}
-	.dnt-facility-svg{width:34px;height:34px;color:#006a4e;}
-	.dnt-facility-title{font-size:1.2rem;color:#0f172a;margin:0 0 10px;font-weight:700;}
-	.dnt-facility-desc{color:#475569;font-size:0.92rem;line-height:1.6;margin:0 0 18px;}
-	.dnt-facility-link{padding:8px 16px;font-size:0.86rem;border:1px solid #006a4e;color:#006a4e;border-radius:6px;text-decoration:none;align-self:center;}
-	.dnt-events-section{padding:64px 0 24px;}
-	.dnt-events-title-wrap{text-align:center;margin-bottom:36px;}
-	.dnt-events-heading{color:#004d38;font-size:2rem;margin:0;font-weight:700;}
-	.dnt-event-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;}
-	.dnt-event-item{background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.04);transition:transform 0.25s ease;}
-	.dnt-event-item:hover{transform:translateY(-3px);}
-	.dnt-event-link{text-decoration:none;color:inherit;display:block;}
-	.dnt-event-thumb{height:165px;background-color:#f1f5f9;background-size:cover;background-position:center;}
-	.dnt-event-content{padding:16px;background:#ffffff;}
-	.dnt-event-title{font-size:1.05rem;margin:0 0 8px;color:#0f172a;font-weight:700;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;}
-	.dnt-event-date{color:#64748b;font-size:0.85rem;margin:0;display:flex;align-items:center;gap:6px;}
-	.dnt-event-date-icon{width:14px;height:14px;flex-shrink:0;}
-	.dnt-events-empty{grid-column:1 / -1;text-align:center;padding:40px;background:#ffffff;border:1px solid #e2e8f0;border-radius:10px;color:#64748b;}
-	@media (max-width:992px){
-		.dnt-main-wrapper{grid-template-columns:1fr;gap:28px;margin-top:36px;}
-		.dnt-speech-box{grid-template-columns:repeat(2,minmax(0,1fr));}
-		.dnt-stats-grid,.dnt-facility-grid,.dnt-event-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
-	}
-	@media (max-width:576px){
-		.dnt-hero-section{padding:75px 0;background-attachment:scroll;}
-		.dnt-hero-title{font-size:1.85rem;}
-		.dnt-about-box{padding:20px;}
-		.dnt-about-features,.dnt-speech-box,.dnt-stats-grid,.dnt-facility-grid,.dnt-event-grid{grid-template-columns:1fr;}
-	}',
-	$hero_bg_css
+	'.dnt-ticker-track{animation:dntTickerScroll %1$ds linear infinite;}',
+	$ticker_speed
 );
 wp_add_inline_style( 'devnahian-main-style', $home_inline_css );
 
 $home_inline_js = "document.addEventListener('DOMContentLoaded',function(){var ticker=document.querySelector('.dnt-news-ticker-section');if(ticker){ticker.addEventListener('mouseenter',function(){ticker.classList.add('is-paused');});ticker.addEventListener('mouseleave',function(){ticker.classList.remove('is-paused');});}document.querySelectorAll('[data-bg]').forEach(function(el){var bg=el.getAttribute('data-bg');if(bg){el.style.backgroundImage='url(\"'+bg+'\")';}});});";
 wp_add_inline_script( 'devnahian-main', $home_inline_js );
 
-$hero_badge      = $pick_hm( $hm_meta['hero_badge_bn'] ?? '', $hm_meta['hero_badge_en'] ?? '' );
-$hero_title      = $pick_hm( $hm_meta['hero_title_bn'] ?? '', $hm_meta['hero_title_en'] ?? '' );
-$hero_desc       = $pick_hm( $hm_meta['hero_desc_bn'] ?? '', $hm_meta['hero_desc_en'] ?? '' );
-$about_title     = $pick_hm( $hm_meta['about_title_bn'] ?? '', $hm_meta['about_title_en'] ?? '' );
-$about_p1        = $pick_hm( $hm_meta['about_p1_bn'] ?? '', $hm_meta['about_p1_en'] ?? '' );
-$about_p2        = $pick_hm( $hm_meta['about_p2_bn'] ?? '', $hm_meta['about_p2_en'] ?? '' );
-$features_list   = ! empty( $hm_meta['features'] ) && is_array( $hm_meta['features'] ) ? $hm_meta['features'] : array();
-$speeches_list   = ! empty( $hm_meta['speeches'] ) && is_array( $hm_meta['speeches'] ) ? $hm_meta['speeches'] : array();
-$fac_heading     = $pick_hm( $hm_meta['fac_heading_bn'] ?? '', $hm_meta['fac_heading_en'] ?? '' );
-$fac_subtitle    = $pick_hm( $hm_meta['fac_subtitle_bn'] ?? '', $hm_meta['fac_subtitle_en'] ?? '' );
-$facilities_list = ! empty( $hm_meta['facilities'] ) && is_array( $hm_meta['facilities'] ) ? $hm_meta['facilities'] : array();
+$hero_badge     = '' !== $pick_hm( $hm_meta['hero_badge_bn'] ?? '', $hm_meta['hero_badge_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_badge_bn'] ?? '', $hm_meta['hero_badge_en'] ?? '' ) : $pick_hm( 'আদর্শ ও মানসম্মত শিক্ষার নির্ভরযোগ্য প্রতিষ্ঠান', 'A Trusted Institution for Quality Education' );
+$hero_title     = '' !== $pick_hm( $hm_meta['hero_title_bn'] ?? '', $hm_meta['hero_title_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_title_bn'] ?? '', $hm_meta['hero_title_en'] ?? '' ) : $school_name;
+$hero_desc      = '' !== $pick_hm( $hm_meta['hero_desc_bn'] ?? '', $hm_meta['hero_desc_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_desc_bn'] ?? '', $hm_meta['hero_desc_en'] ?? '' ) : $pick_hm( 'জ্ঞান, নৈতিকতা, শৃঙ্খলা এবং আধুনিক তথ্যপ্রযুক্তির সমন্বয়ে শিক্ষার্থীদের আলোকিত মানুষ ও যোগ্য নাগরিক হিসেবে গড়ে তোলাই আমাদের মূল লক্ষ্য।', 'Nurturing enlightened minds and responsible citizens through academic excellence, moral values, discipline, and modern technology.' );
+$hero_btn1_text = '' !== $pick_hm( $hm_meta['hero_btn1_text_bn'] ?? '', $hm_meta['hero_btn1_text_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_btn1_text_bn'] ?? '', $hm_meta['hero_btn1_text_en'] ?? '' ) : $pick_hm( 'ভর্তি তথ্য জানুন', 'Admission Info' );
+$hero_btn1_url  = ! empty( $hm_meta['hero_btn1_url'] ) ? $hm_meta['hero_btn1_url'] : home_url( '/admission/' );
+$hero_btn2_text = '' !== $pick_hm( $hm_meta['hero_btn2_text_bn'] ?? '', $hm_meta['hero_btn2_text_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_btn2_text_bn'] ?? '', $hm_meta['hero_btn2_text_en'] ?? '' ) : $pick_hm( 'যোগাযোগ করুন', 'Contact Us' );
+$hero_btn2_url  = ! empty( $hm_meta['hero_btn2_url'] ) ? $hm_meta['hero_btn2_url'] : home_url( '/contact/' );
 
-$rooms_display = dnt_convert_to_bangla_nums( (string) $total_rooms );
+$about_title    = '' !== $pick_hm( $hm_meta['about_title_bn'] ?? '', $hm_meta['about_title_en'] ?? '' ) ? $pick_hm( $hm_meta['about_title_bn'] ?? '', $hm_meta['about_title_en'] ?? '' ) : $pick_hm( 'প্রতিষ্ঠান পরিচিতি', 'About Our Institution' );
+$about_p1       = '' !== $pick_hm( $hm_meta['about_p1_bn'] ?? '', $hm_meta['about_p1_en'] ?? '' ) ? $pick_hm( $hm_meta['about_p1_bn'] ?? '', $hm_meta['about_p1_en'] ?? '' ) : sprintf( $pick_hm( '%s একটি ঐতিহ্যবাহী ও আধুনিক শিক্ষাপ্রতিষ্ঠান। প্রতিষ্ঠালগ্ন থেকেই প্রতিষ্ঠানটি অত্যন্ত সুনাম ও সাফল্যের সাথে শিক্ষার্থীদের সুপ্ত প্রতিভা বিকাশ এবং যুগোপযোগী পাঠদান করে আসছে।', '%s is a renowned and modern educational institution dedicated to nurturing student potential and delivering quality education.' ), $school_name );
+$about_p2       = '' !== $pick_hm( $hm_meta['about_p2_bn'] ?? '', $hm_meta['about_p2_en'] ?? '' ) ? $pick_hm( $hm_meta['about_p2_bn'] ?? '', $hm_meta['about_p2_en'] ?? '' ) : $pick_hm( 'অভিজ্ঞ ও প্রশিক্ষণপ্রাপ্ত শিক্ষকমণ্ডলী, ডিজিটাল শ্রেণিকক্ষ, সমৃদ্ধ লাইব্রেরি এবং সহ-শিক্ষা কার্যক্রমের মাধ্যমে আমরা শিক্ষার্থীদের সৃজনশীল ও নৈতিক উৎকর্ষ সাধনে প্রতিশ্রুতিবদ্ধ।', 'With experienced teachers, digital classrooms, an enriched library, and co-curricular activities, we are committed to holistic excellence.' );
+$about_more_url = ! empty( $hm_meta['about_more_url'] ) ? $hm_meta['about_more_url'] : home_url( '/about-us/' );
+
+$features_list = ! empty( $hm_meta['features'] ) && is_array( $hm_meta['features'] ) ? $hm_meta['features'] : array(
+	array(
+		'title_bn' => 'অভিজ্ঞ শিক্ষকমণ্ডলী',
+		'title_en' => 'Experienced Faculty',
+		'desc_bn'  => 'দক্ষ, নিবেদিতপ্রাণ ও প্রশিক্ষণপ্রাপ্ত শিক্ষকদের নিবিড় তত্ত্বাবধান।',
+		'desc_en'  => 'Close mentorship from skilled, dedicated, and trained educators.',
+	),
+	array(
+		'title_bn' => 'ডিজিটাল ও স্মার্ট ক্যাম্পাস',
+		'title_en' => 'Digital & Smart Campus',
+		'desc_bn'  => 'মাল্টিমিডিয়া শ্রেণিকক্ষ, আইসিটি ল্যাব ও অনলাইন একাডেমিক ব্যবস্থাপনা।',
+		'desc_en'  => 'Multimedia classrooms, ICT labs, and digital academic management.',
+	),
+	array(
+		'title_bn' => 'নৈতিক ও মানবিক শিক্ষা',
+		'title_en' => 'Moral & Ethical Values',
+		'desc_bn'  => 'পড়াশোনার পাশাপাশি শৃঙ্খলা, দেশপ্রেম ও মানবিক মূল্যবোধের চর্চা।',
+		'desc_en'  => 'Cultivating discipline, patriotism, and strong human values.',
+	),
+	array(
+		'title_bn' => 'সহ-শিক্ষা কার্যক্রম',
+		'title_en' => 'Co-Curricular Activities',
+		'desc_bn'  => 'বিতর্ক, বিজ্ঞান মেলা, ক্রীড়া, স্কাউটিং ও সাংস্কৃতিক চর্চার সুযোগ।',
+		'desc_en'  => 'Opportunities in debate, science fairs, sports, scouting, and culture.',
+	),
+);
+
+$speeches_list  = ! empty( $hm_meta['speeches'] ) && is_array( $hm_meta['speeches'] ) ? $hm_meta['speeches'] : array();
+$corner_heading = '' !== $pick_hm( $hm_meta['corner_heading_bn'] ?? '', $hm_meta['corner_heading_en'] ?? '' ) ? $pick_hm( $hm_meta['corner_heading_bn'] ?? '', $hm_meta['corner_heading_en'] ?? '' ) : $pick_hm( 'একাডেমিক ও প্রশাসনিক তথ্য কর্নার', 'Academic & Administrative Corner' );
+$corner_sub     = '' !== $pick_hm( $hm_meta['corner_sub_bn'] ?? '', $hm_meta['corner_sub_en'] ?? '' ) ? $pick_hm( $hm_meta['corner_sub_bn'] ?? '', $hm_meta['corner_sub_en'] ?? '' ) : $pick_hm( 'শিক্ষার্থী, অভিভাবক ও শিক্ষকদের প্রয়োজনীয় সকল তথ্য ও সেবা এক ক্লিকেই', 'Essential academic and administrative services for students, guardians, and teachers' );
+
+$corners_list = ! empty( $hm_meta['corners'] ) && is_array( $hm_meta['corners'] ) ? $hm_meta['corners'] : array(
+	array(
+		'icon'     => 'admission',
+		'title_bn' => 'ভর্তি তথ্য ও আবেদন',
+		'title_en' => 'Admission Information',
+		'desc_bn'  => 'নতুন শিক্ষাবর্ষে ভর্তির যোগ্যতা, নিয়মাবলি ও অনলাইন আবেদন।',
+		'desc_en'  => 'Eligibility, guidelines, and online application for new session.',
+		'url'      => home_url( '/admission/' ),
+	),
+	array(
+		'icon'     => 'result',
+		'title_bn' => 'পরীক্ষার ফলাফল',
+		'title_en' => 'Examination Results',
+		'desc_bn'  => 'অর্ধবার্ষিক, বার্ষিক ও পাবলিক পরীক্ষার ফলাফল দেখুন।',
+		'desc_en'  => 'Check half-yearly, annual, and public exam results.',
+		'url'      => home_url( '/results/' ),
+	),
+	array(
+		'icon'     => 'routine',
+		'title_bn' => 'ক্লাস ও পরীক্ষার রুটিন',
+		'title_en' => 'Class & Exam Routine',
+		'desc_bn'  => 'সকল শ্রেণির হালনাগাদ ক্লাস ও পরীক্ষার সময়সূচি।',
+		'desc_en'  => 'Updated class and examination schedules for all classes.',
+		'url'      => home_url( '/routine/' ),
+	),
+	array(
+		'icon'     => 'calendar',
+		'title_bn' => 'একাডেমিক ক্যালেন্ডার ও ছুটি',
+		'title_en' => 'Academic Calendar & Holidays',
+		'desc_bn'  => 'বার্ষিক শিক্ষা পঞ্জিকা ও সরকারি ছুটির তালিকা।',
+		'desc_en'  => 'Annual academic calendar and official holiday list.',
+		'url'      => home_url( '/vacation/' ),
+	),
+	array(
+		'icon'     => 'teacher',
+		'title_bn' => 'শিক্ষক ও কর্মচারীবৃন্দ',
+		'title_en' => 'Faculty & Staff Directory',
+		'desc_bn'  => 'আমাদের অভিজ্ঞ শিক্ষকমণ্ডলী ও প্রশাসনিক কর্মকর্তাদের পরিচিতি।',
+		'desc_en'  => 'Profiles of our experienced teachers and administrative staff.',
+		'url'      => home_url( '/teachers/' ),
+	),
+	array(
+		'icon'     => 'gallery',
+		'title_bn' => 'ফটো ও ভিডিও গ্যালারি',
+		'title_en' => 'Photo & Event Gallery',
+		'desc_bn'  => 'ক্যাম্পাসের বিভিন্ন অনুষ্ঠান, ক্রীড়া ও সাংস্কৃতিক মুহূর্ত।',
+		'desc_en'  => 'Memorable moments from campus events, sports, and culture.',
+		'url'      => home_url( '/gallery/' ),
+	),
+);
+
+$fac_heading     = '' !== $pick_hm( $hm_meta['fac_heading_bn'] ?? '', $hm_meta['fac_heading_en'] ?? '' ) ? $pick_hm( $hm_meta['fac_heading_bn'] ?? '', $hm_meta['fac_heading_en'] ?? '' ) : $pick_hm( 'ক্যাম্পাস ও আধুনিক সুবিধাসমূহ', 'Campus & Modern Facilities' );
+$fac_subtitle    = '' !== $pick_hm( $hm_meta['fac_subtitle_bn'] ?? '', $hm_meta['fac_subtitle_en'] ?? '' ) ? $pick_hm( $hm_meta['fac_subtitle_bn'] ?? '', $hm_meta['fac_subtitle_en'] ?? '' ) : $pick_hm( 'শিক্ষার্থীদের সুষ্ঠু মেধা বিকাশে আমাদের রয়েছে আন্তর্জাতিক মানের অবকাঠামো ও আধুনিক ল্যাব সুবিধা।', 'Modern infrastructure and laboratory facilities designed for holistic student development.' );
+$facilities_list = ! empty( $hm_meta['facilities'] ) && is_array( $hm_meta['facilities'] ) ? $hm_meta['facilities'] : array(
+	array(
+		'icon'     => 'science',
+		'title_bn' => 'আধুনিক বিজ্ঞানাগার',
+		'title_en' => 'Modern Science Labs',
+		'desc_bn'  => 'পদার্থ, রসায়ন ও জীববিজ্ঞান ব্যবহারিক ক্লাসের জন্য সমৃদ্ধ ল্যাবরেটরি।',
+		'desc_en'  => 'Well-equipped Physics, Chemistry, and Biology laboratories.',
+		'url'      => home_url( '/infrastructure/' ),
+	),
+	array(
+		'icon'     => 'ict',
+		'title_bn' => 'শেখ রাসেল ডিজিটাল / আইসিটি ল্যাব',
+		'title_en' => 'Modern ICT & Computer Lab',
+		'desc_bn'  => 'উচ্চগতির ইন্টারনেট ও আধুনিক কম্পিউটার সমৃদ্ধ শীতাতপ নিয়ন্ত্রিত ল্যাব।',
+		'desc_en'  => 'Air-conditioned computer lab with high-speed internet.',
+		'url'      => home_url( '/infrastructure/' ),
+	),
+	array(
+		'icon'     => 'library',
+		'title_bn' => 'সমৃদ্ধ কেন্দ্রীয় লাইব্রেরি',
+		'title_en' => 'Enriched Central Library',
+		'desc_bn'  => 'সহস্রাধিক পাঠ্যসহায়ক বই, বিশ্বসাহিত্য ও জার্নাল সমৃদ্ধ পাঠাগার।',
+		'desc_en'  => 'Thousands of reference books, literature, and academic journals.',
+		'url'      => home_url( '/infrastructure/' ),
+	),
+	array(
+		'icon'     => 'playground',
+		'title_bn' => 'খেলার মাঠ ও স্কাউটিং',
+		'title_en' => 'Playground & Scouting',
+		'desc_bn'  => 'শারীরিক ও মানসিক বিকাশে সুপরিসর খেলার মাঠ ও নিয়মিত ক্রীড়া চর্চা।',
+		'desc_en'  => 'Spacious playground and regular sports & scouting activities.',
+		'url'      => home_url( '/extra-curriculum/' ),
+	),
+);
+
+$cta_badge    = '' !== $pick_hm( $hm_meta['cta_badge_bn'] ?? '', $hm_meta['cta_badge_en'] ?? '' ) ? $pick_hm( $hm_meta['cta_badge_bn'] ?? '', $hm_meta['cta_badge_en'] ?? '' ) : $pick_hm( 'ভর্তি চলছে ২০২৭ শিক্ষাবর্ষ', 'Admission Open 2027 Session' );
+$cta_title    = '' !== $pick_hm( $hm_meta['cta_title_bn'] ?? '', $hm_meta['cta_title_en'] ?? '' ) ? $pick_hm( $hm_meta['cta_title_bn'] ?? '', $hm_meta['cta_title_en'] ?? '' ) : $pick_hm( 'আপনার সন্তানের উজ্জ্বল ভবিষ্যৎ গড়তে আজই আবেদন করুন', 'Apply Today to Shape Your Child’s Bright Future' );
+$cta_desc     = '' !== $pick_hm( $hm_meta['cta_desc_bn'] ?? '', $hm_meta['cta_desc_en'] ?? '' ) ? $pick_hm( $hm_meta['cta_desc_bn'] ?? '', $hm_meta['cta_desc_en'] ?? '' ) : $pick_hm( 'সীমিত আসনে প্লে গ্রুপ থেকে একাদশ শ্রেণি পর্যন্ত ভর্তি কার্যক্রম চলছে। বিস্তারিত তথ্যের জন্য অফিস চলাকালীন সময়ে যোগাযোগ করুন।', 'Limited seats available from Play Group to Class XI. Contact our admission office for details.' );
+$cta_btn_text = '' !== $pick_hm( $hm_meta['cta_btn_text_bn'] ?? '', $hm_meta['cta_btn_text_en'] ?? '' ) ? $pick_hm( $hm_meta['cta_btn_text_bn'] ?? '', $hm_meta['cta_btn_text_en'] ?? '' ) : $pick_hm( 'অনলাইন ভর্তি তথ্য', 'Admission Details' );
+$cta_btn_url  = ! empty( $hm_meta['cta_btn_url'] ) ? $hm_meta['cta_btn_url'] : home_url( '/admission/' );
+
+$rooms_display = dnt_convert_to_bangla_nums( (string) max( 1, $total_rooms ) );
 $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 ?>
 
+<?php if ( $ticker_on ) : ?>
 <!-- News Ticker Section -->
 <div class="dnt-news-ticker-section">
 	<div class="dnt-ticker-title">
-		<svg class="dnt-ticker-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
-		<?php echo esc_html( $pick_hm( 'সর্বশেষ খবর', 'Latest News' ) ); ?>
+		<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
+		<span><?php echo esc_html( $ticker_label ); ?></span>
 	</div>
 
 	<div class="dnt-ticker-content">
@@ -297,8 +318,13 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			$ticker_notices = $notices_exists
 				? $wpdb->get_results(
 					$wpdb->prepare(
-						"SELECT * FROM `{$table_notices}` WHERE status = %s ORDER BY id DESC LIMIT 5",
-						'Published'
+						"SELECT * FROM `{$table_notices}`
+						 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
+						 ORDER BY COALESCE(NULLIF(publish_date, '1970-01-01'), NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
+						 LIMIT 6",
+						'Published',
+						'notice',
+						''
 					)
 				)
 				: array();
@@ -306,12 +332,12 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			if ( ! empty( $ticker_notices ) ) :
 				for ( $repeat = 0; $repeat < 2; $repeat++ ) :
 					foreach ( $ticker_notices as $notice ) :
-						$date_raw = ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date )
-							? $notice->event_date
-							: $notice->created_at;
+						$date_raw = ( ! empty( $notice->publish_date ) && '1970-01-01' !== $notice->publish_date )
+							? $notice->publish_date
+							: ( ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date ) ? $notice->event_date : $notice->created_at );
 
 						$time_stamp     = strtotime( (string) $date_raw );
-						$formatted_date = $time_stamp ? date_i18n( 'j F, Y', $time_stamp ) : '';
+						$formatted_date = $time_stamp ? gmdate( 'j F, Y', $time_stamp ) : '';
 						$display_date   = dnt_convert_to_bangla_nums( $formatted_date );
 						$notice_url     = home_url( '/single-notice/?id=' . absint( $notice->id ) );
 						?>
@@ -330,57 +356,73 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			else :
 				?>
 				<span class="dnt-ticker-empty">
-					<?php echo esc_html( $pick_hm( 'কোনো সাম্প্রতিক খবর পাওয়া যায়নি।', 'No recent news found.' ) ); ?>
+					<?php echo esc_html( $pick_hm( 'কোনো সাম্প্রতিক নোটিশ পাওয়া যায়নি।', 'No recent notices found.' ) ); ?>
 				</span>
 			<?php endif; ?>
 		</div>
 	</div>
 </div>
+<?php endif; ?>
 
-<!-- Hero Section with Background Image -->
+<!-- Centered Large Hero Banner Section -->
 <section class="dnt-hero-section">
-	<div class="dnt-container dnt-hero-content-wrapper">
-		<div class="dnt-hero-text-box">
-			<?php if ( '' !== $hero_badge ) : ?>
-				<div class="dnt-hero-badge"><?php echo esc_html( $hero_badge ); ?></div>
-			<?php endif; ?>
+	<?php if ( '' !== $hero_bg_url ) : ?>
+		<div class="dnt-hero-bg-media" data-bg="<?php echo esc_url( $hero_bg_url ); ?>" aria-hidden="true"></div>
+	<?php endif; ?>
+	<div class="dnt-hero-overlay" aria-hidden="true"></div>
 
-			<?php if ( '' !== $hero_title ) : ?>
-				<h1 class="dnt-hero-title"><?php echo wp_kses_post( nl2br( esc_html( $hero_title ) ) ); ?></h1>
-			<?php elseif ( '' !== $school_name ) : ?>
-				<h1 class="dnt-hero-title"><?php echo esc_html( $school_name ); ?></h1>
-			<?php endif; ?>
-
-			<?php if ( '' !== $hero_desc ) : ?>
-				<p class="dnt-hero-desc"><?php echo wp_kses_post( nl2br( esc_html( $hero_desc ) ) ); ?></p>
-			<?php endif; ?>
-
-			<div class="dnt-hero-buttons">
-				<a href="<?php echo esc_url( home_url( '/admission' ) ); ?>" class="dnt-btn dnt-btn-primary dnt-btn-lg">
-					<?php echo esc_html( $pick_hm( 'ভর্তি তথ্য জানুন', 'Admission Info' ) ); ?>
-					<svg class="dnt-hero-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
-				</a>
-				<a href="<?php echo esc_url( home_url( '/contact' ) ); ?>" class="dnt-btn dnt-btn-accent dnt-btn-lg">
-					<?php echo esc_html( $pick_hm( 'যোগাযোগ করুন', 'Contact Us' ) ); ?>
-				</a>
+	<div class="dnt-container dnt-hero-center-box">
+		<?php if ( '' !== $hero_badge ) : ?>
+			<div class="dnt-hero-badge">
+				<span class="dnt-hero-dot" aria-hidden="true"></span>
+				<span><?php echo esc_html( $hero_badge ); ?></span>
 			</div>
+		<?php endif; ?>
+
+		<h1 class="dnt-hero-title">
+			<?php echo wp_kses_post( nl2br( esc_html( $hero_title ) ) ); ?>
+		</h1>
+
+		<?php if ( '' !== $hero_desc ) : ?>
+			<p class="dnt-hero-desc"><?php echo wp_kses_post( nl2br( esc_html( $hero_desc ) ) ); ?></p>
+		<?php endif; ?>
+
+		<div class="dnt-hero-buttons">
+			<a href="<?php echo esc_url( $hero_btn1_url ); ?>" class="dnt-btn dnt-btn-accent dnt-btn-lg">
+				<span><?php echo esc_html( $hero_btn1_text ); ?></span>
+				<span>→</span>
+			</a>
+			<a href="<?php echo esc_url( $hero_btn2_url ); ?>" class="dnt-btn dnt-btn-lg dnt-hero-btn-secondary">
+				<span><?php echo esc_html( $hero_btn2_text ); ?></span>
+			</a>
 		</div>
+
+		<?php if ( '' !== $eiin_number || '' !== $established ) : ?>
+			<div class="dnt-hero-meta-strip">
+				<?php if ( '' !== $eiin_number ) : ?>
+					<span><?php echo esc_html( $pick_hm( 'EIIN নম্বর:', 'EIIN:' ) ); ?> <strong><?php echo esc_html( $eiin_number ); ?></strong></span>
+				<?php endif; ?>
+				<?php if ( '' !== $eiin_number && '' !== $established ) : ?>
+					<span class="dnt-hero-meta-sep" aria-hidden="true">•</span>
+				<?php endif; ?>
+				<?php if ( '' !== $established ) : ?>
+					<span><?php echo esc_html( $pick_hm( 'স্থাপিত:', 'Established:' ) ); ?> <strong><?php echo esc_html( $established ); ?></strong></span>
+				<?php endif; ?>
+			</div>
+		<?php endif; ?>
 	</div>
 </section>
 
+<!-- About & Live Notice Board -->
 <div class="dnt-container dnt-main-wrapper">
 	<main class="dnt-content-area">
-
-		<!-- About Institution Section -->
 		<div class="dnt-about-box">
-			<?php if ( '' !== $about_title ) : ?>
-				<div class="dnt-about-header">
-					<div class="dnt-about-icon">
-						<svg class="dnt-icon-md" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
-					</div>
-					<h2 class="dnt-about-title"><?php echo esc_html( $about_title ); ?></h2>
+			<div class="dnt-about-header">
+				<div class="dnt-about-icon">
+					<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
 				</div>
-			<?php endif; ?>
+				<h2 class="dnt-about-title"><?php echo esc_html( $about_title ); ?></h2>
+			</div>
 
 			<?php if ( '' !== $about_p1 ) : ?>
 				<p class="dnt-about-text"><?php echo wp_kses_post( nl2br( esc_html( $about_p1 ) ) ); ?></p>
@@ -401,7 +443,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 						}
 						?>
 						<div class="dnt-about-feature-item">
-							<svg class="dnt-icon dnt-icon-md dnt-feature-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"></path></svg>
+							<svg width="28" height="28" viewBox="0 0 24 24" fill="#006a4e" style="flex-shrink:0;" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
 							<div>
 								<?php if ( '' !== $f_title ) : ?><h4><?php echo esc_html( $f_title ); ?></h4><?php endif; ?>
 								<?php if ( '' !== $f_desc ) : ?><p><?php echo esc_html( $f_desc ); ?></p><?php endif; ?>
@@ -412,18 +454,20 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			<?php endif; ?>
 
 			<div class="dnt-about-more-wrap">
-				<a href="<?php echo esc_url( home_url( '/about-us' ) ); ?>" class="dnt-btn dnt-btn-outline-primary"><?php echo esc_html( $pick_hm( 'বিস্তারিত পড়ুন ➔', 'Read More ➔' ) ); ?></a>
+				<a href="<?php echo esc_url( $about_more_url ); ?>" class="dnt-btn dnt-btn-primary">
+					<span><?php echo esc_html( $pick_hm( 'আরও জানুন', 'Read More' ) ); ?></span>
+					<span>→</span>
+				</a>
 			</div>
 		</div>
 	</main>
 
-	<!-- RIGHT SIDEBAR -->
+	<!-- RIGHT SIDEBAR: Notice Board -->
 	<aside class="dnt-sidebar-area">
-		<!-- Notice Board Widget -->
 		<div class="dnt-widget">
 			<div class="dnt-widget-header">
-				<svg class="dnt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-				<?php echo esc_html( $pick_hm( 'নোটিশ বোর্ড', 'Notice Board' ) ); ?>
+				<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+				<span><?php echo esc_html( $pick_hm( 'নোটিশ বোর্ড', 'Notice Board' ) ); ?></span>
 			</div>
 
 			<div class="dnt-widget-body dnt-widget-body--pad">
@@ -432,33 +476,31 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 					$notices = $notices_exists
 						? $wpdb->get_results(
 							$wpdb->prepare(
-								"SELECT *,
-								 COALESCE(NULLIF(event_date, '1970-01-01'), created_at) AS effective_date
-								 FROM `{$table_notices}`
-								 WHERE status = %s AND (notice_type = %s OR notice_type = %s OR notice_type IS NULL)
-								 ORDER BY effective_date DESC, id DESC
+								"SELECT * FROM `{$table_notices}`
+								 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
+								 ORDER BY COALESCE(NULLIF(publish_date, '1970-01-01'), NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
 								 LIMIT 5",
 								'Published',
-								'Notice',
-								'General'
+								'notice',
+								''
 							)
 						)
 						: array();
 
 					if ( ! empty( $notices ) ) :
 						foreach ( $notices as $notice ) :
-							$date_raw = ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date )
-								? $notice->event_date
-								: $notice->created_at;
+							$date_raw = ( ! empty( $notice->publish_date ) && '1970-01-01' !== $notice->publish_date )
+								? $notice->publish_date
+								: ( ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date ) ? $notice->event_date : $notice->created_at );
 
 							$time_stamp = strtotime( (string) $date_raw );
-							$day_str    = $time_stamp ? date_i18n( 'd', $time_stamp ) : '';
-							$month_str  = $time_stamp ? date_i18n( 'M', $time_stamp ) : '';
+							$day_str    = $time_stamp ? gmdate( 'd', $time_stamp ) : '';
+							$month_str  = $time_stamp ? gmdate( 'M', $time_stamp ) : '';
 
 							$day_out   = dnt_convert_to_bangla_nums( $day_str );
 							$month_out = dnt_convert_to_bangla_nums( $month_str );
-
-							$view_url = home_url( '/single-notice/?id=' . absint( $notice->id ) );
+							$view_url  = home_url( '/single-notice/?id=' . absint( $notice->id ) );
+							$is_urgent = in_array( strtolower( (string) ( $notice->priority ?? '' ) ), array( 'urgent', 'high' ), true );
 							?>
 							<div class="dnt-notice-item">
 								<div class="dnt-notice-date">
@@ -472,15 +514,10 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 										</a>
 									</h4>
 									<div class="dnt-notice-meta">
-										<svg class="dnt-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
-										<?php
-										$diff_text = $time_stamp ? human_time_diff( $time_stamp, current_time( 'timestamp' ) ) : '';
-										printf(
-											/* translators: 1: Relative time ago */
-											esc_html( $pick_hm( 'প্রকাশিত: %1$s আগে', 'Published: %1$s ago' ) ),
-											esc_html( $diff_text )
-										);
-										?>
+										<?php if ( $is_urgent ) : ?>
+											<span class="dnt-notice-urgent-dot"><?php echo esc_html( $pick_hm( 'জরুরি', 'Urgent' ) ); ?></span>
+										<?php endif; ?>
+										<span><?php echo esc_html( ! empty( $notice->notice_type ) ? $notice->notice_type : $pick_hm( 'সাধারণ নোটিশ', 'General' ) ); ?></span>
 									</div>
 								</div>
 							</div>
@@ -494,77 +531,100 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			</div>
 
 			<div class="dnt-widget-footer">
-				<a href="<?php echo esc_url( home_url( '/notice' ) ); ?>">
-					<?php echo esc_html( $pick_hm( 'সকল নোটিশ দেখুন', 'View All Notices' ) ); ?>
-					<svg class="dnt-icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/></svg>
+				<a href="<?php echo esc_url( home_url( '/notices/' ) ); ?>">
+					<span><?php echo esc_html( $pick_hm( 'সকল নোটিশ দেখুন', 'View All Notices' ) ); ?></span>
+					<span>→</span>
 				</a>
 			</div>
 		</div>
 	</aside>
 </div>
 
-<!-- Speeches Section - 3 Column Layout -->
+<!-- Speeches Section -->
 <?php if ( ! empty( $speeches_list ) ) : ?>
-	<div class="dnt-container dnt-speeches-wrap">
-		<div class="dnt-speech-box">
-			<?php foreach ( $speeches_list as $sp ) : ?>
-				<?php
-				if ( ! is_array( $sp ) ) {
-					continue;
-				}
-				$s_heading = $pick_hm( $sp['heading_bn'] ?? '', $sp['heading_en'] ?? '' );
-				$s_name    = $pick_hm( $sp['name_bn'] ?? '', $sp['name_en'] ?? '' );
-				$s_role    = $pick_hm( $sp['role_bn'] ?? '', $sp['role_en'] ?? '' );
-				$s_quote   = $pick_hm( $sp['quote_bn'] ?? '', $sp['quote_en'] ?? '' );
-				$s_photo   = ! empty( $sp['photo_url'] ) ? esc_url( $sp['photo_url'] ) : '';
-				$s_link    = ! empty( $sp['link_url'] ) ? esc_url( $sp['link_url'] ) : '';
-				if ( '' === $s_heading && '' === $s_name && '' === $s_quote ) {
-					continue;
-				}
-				?>
-				<div class="dnt-widget dnt-person-widget">
-					<?php if ( '' !== $s_heading ) : ?>
-						<div class="dnt-widget-header dnt-widget-header-accent">
-							<svg class="dnt-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-							<?php echo esc_html( $s_heading ); ?>
-						</div>
-					<?php endif; ?>
-
-					<div class="dnt-widget-body dnt-person-body">
-						<div>
-							<?php if ( '' !== $s_photo ) : ?>
-								<div class="dnt-person-img-wrapper">
-									<img src="<?php echo $s_photo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" alt="<?php echo esc_attr( $s_name ? $s_name : $s_role ); ?>">
-								</div>
-							<?php endif; ?>
-
-							<?php if ( '' !== $s_name ) : ?>
-								<h3 class="dnt-person-name"><?php echo esc_html( $s_name ); ?></h3>
-							<?php endif; ?>
-
-							<?php if ( '' !== $s_role ) : ?>
-								<p class="dnt-person-designation"><?php echo esc_html( $s_role ); ?></p>
-							<?php endif; ?>
-
-							<?php if ( '' !== $s_quote ) : ?>
-								<p class="dnt-person-quote"><?php echo wp_kses_post( nl2br( esc_html( $s_quote ) ) ); ?></p>
-							<?php endif; ?>
-						</div>
-
-						<?php if ( '' !== $s_link ) : ?>
-							<a href="<?php echo $s_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-person-btn">
-								<?php echo esc_html( $pick_hm( 'সম্পূর্ণ বাণী ➔', 'Full Message ➔' ) ); ?>
-							</a>
-						<?php endif; ?>
+<section class="dnt-container dnt-speeches-wrap">
+	<div class="dnt-speech-box">
+		<?php foreach ( $speeches_list as $sp ) : ?>
+			<?php
+			$s_heading = $pick_hm( $sp['heading_bn'] ?? '', $sp['heading_en'] ?? '' );
+			$s_name    = $pick_hm( $sp['name_bn'] ?? '', $sp['name_en'] ?? '' );
+			$s_role    = $pick_hm( $sp['role_bn'] ?? '', $sp['role_en'] ?? '' );
+			$s_quote   = $pick_hm( $sp['quote_bn'] ?? '', $sp['quote_en'] ?? '' );
+			$s_photo   = ! empty( $sp['photo_url'] ) ? esc_url( $sp['photo_url'] ) : '';
+			$s_link    = ! empty( $sp['link_url'] ) ? esc_url( $sp['link_url'] ) : '';
+			if ( '' === $s_heading && '' === $s_name && '' === $s_quote ) {
+				continue;
+			}
+			?>
+			<div class="dnt-widget dnt-person-widget">
+				<?php if ( '' !== $s_heading ) : ?>
+					<div class="dnt-widget-header">
+						<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+						<span><?php echo esc_html( $s_heading ); ?></span>
 					</div>
+				<?php endif; ?>
+
+				<div class="dnt-widget-body dnt-person-body">
+					<div>
+						<div class="dnt-person-img-wrapper">
+							<?php if ( '' !== $s_photo ) : ?>
+								<img src="<?php echo $s_photo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" alt="<?php echo esc_attr( $s_name ); ?>">
+							<?php else : ?>
+								<svg width="54" height="54" viewBox="0 0 24 24" fill="#94a3b8" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+							<?php endif; ?>
+						</div>
+						<?php if ( '' !== $s_name ) : ?><h3 class="dnt-person-name"><?php echo esc_html( $s_name ); ?></h3><?php endif; ?>
+						<?php if ( '' !== $s_role ) : ?><p class="dnt-person-designation"><?php echo esc_html( $s_role ); ?></p><?php endif; ?>
+						<?php if ( '' !== $s_quote ) : ?><p class="dnt-person-quote"><?php echo wp_kses_post( nl2br( esc_html( $s_quote ) ) ); ?></p><?php endif; ?>
+					</div>
+
+					<?php if ( '' !== $s_link ) : ?>
+						<a href="<?php echo $s_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-person-btn">
+							<?php echo esc_html( $pick_hm( 'সম্পূর্ণ বাণী →', 'Full Message →' ) ); ?>
+						</a>
+					<?php endif; ?>
 				</div>
-			<?php endforeach; ?>
-		</div>
+			</div>
+		<?php endforeach; ?>
 	</div>
+</section>
 <?php endif; ?>
 
-<!-- Live Stats Counter Section - 4 Column Layout -->
-<div class="dnt-container dnt-stats-section-wrap">
+<!-- Academic & Administrative Corner -->
+<?php if ( ! empty( $corners_list ) ) : ?>
+<section class="dnt-container dnt-corner-section">
+	<div class="dnt-sec-head-center">
+		<h2><?php echo esc_html( $corner_heading ); ?></h2>
+		<p><?php echo esc_html( $corner_sub ); ?></p>
+	</div>
+
+	<div class="dnt-corner-grid">
+		<?php foreach ( $corners_list as $cr ) : ?>
+			<?php
+			$c_title = $pick_hm( $cr['title_bn'] ?? '', $cr['title_en'] ?? '' );
+			$c_desc  = $pick_hm( $cr['desc_bn'] ?? '', $cr['desc_en'] ?? '' );
+			$c_url   = ! empty( $cr['url'] ) ? $cr['url'] : '#';
+			$c_icon  = ! empty( $cr['icon'] ) ? $cr['icon'] : 'admission';
+			if ( '' === $c_title ) {
+				continue;
+			}
+			?>
+			<a href="<?php echo esc_url( $c_url ); ?>" class="dnt-corner-card">
+				<div class="dnt-corner-icon">
+					<?php echo $render_home_svg( $c_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				</div>
+				<div class="dnt-corner-info">
+					<h3><?php echo esc_html( $c_title ); ?></h3>
+					<?php if ( '' !== $c_desc ) : ?><p><?php echo esc_html( $c_desc ); ?></p><?php endif; ?>
+				</div>
+			</a>
+		<?php endforeach; ?>
+	</div>
+</section>
+<?php endif; ?>
+
+<!-- Live Stats Counter Section -->
+<section class="dnt-container dnt-stats-section-wrap">
 	<div class="dnt-stats-wrapper">
 		<div class="dnt-stats-grid">
 			<div class="dnt-stat-box">
@@ -580,7 +640,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			<div class="dnt-stat-box">
 				<svg class="dnt-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L1 9l4 2.18v6L12 21l7-3.82v-6l2-1.09V17h2V9L12 3zm6.82 6L12 12.72 5.18 9 12 5.28 18.82 9zM17 15.99l-5 2.73-5-2.73v-3.72L12 15l5-2.73v3.72z"/></svg>
 				<div class="dnt-stat-number"><?php echo esc_html( $rooms_display ); ?></div>
-				<div class="dnt-stat-label"><?php echo esc_html( $pick_hm( 'শ্রেণিকক্ষ ও ল্যাব', 'Classrooms & Labs' ) ); ?></div>
+				<div class="dnt-stat-label"><?php echo esc_html( $pick_hm( 'শ্রেণি ও একাডেমিক ইউনিট', 'Academic Units & Classes' ) ); ?></div>
 			</div>
 			<div class="dnt-stat-box">
 				<svg class="dnt-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
@@ -589,60 +649,54 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			</div>
 		</div>
 	</div>
-</div>
+</section>
 
-<!-- Facilities Section - 4 Column Layout -->
-<?php if ( '' !== $fac_heading || '' !== $fac_subtitle || ! empty( $facilities_list ) ) : ?>
-	<section class="dnt-facilities-section">
-		<div class="dnt-container">
-			<?php if ( '' !== $fac_heading || '' !== $fac_subtitle ) : ?>
-				<div class="dnt-section-title-wrapper">
-					<?php if ( '' !== $fac_heading ) : ?>
-						<h2 class="dnt-section-heading-lg"><?php echo esc_html( $fac_heading ); ?></h2>
-					<?php endif; ?>
-					<?php if ( '' !== $fac_subtitle ) : ?>
-						<p class="dnt-section-subtitle"><?php echo wp_kses_post( nl2br( esc_html( $fac_subtitle ) ) ); ?></p>
-					<?php endif; ?>
-				</div>
-			<?php endif; ?>
-
-			<?php if ( ! empty( $facilities_list ) ) : ?>
-				<div class="dnt-facility-grid">
-					<?php foreach ( $facilities_list as $fac ) : ?>
-						<?php
-						$fac_title = $pick_hm( $fac['title_bn'] ?? '', $fac['title_en'] ?? '' );
-						$fac_desc  = $pick_hm( $fac['desc_bn'] ?? '', $fac['desc_en'] ?? '' );
-						$fac_url   = ! empty( $fac['url'] ) ? esc_url( $fac['url'] ) : '';
-						if ( '' === $fac_title && '' === $fac_desc ) {
-							continue;
-						}
-						?>
-						<div class="dnt-facility-card">
-							<div>
-								<div class="dnt-facility-icon">
-									<svg class="dnt-facility-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2l-7 7v11c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9l-7-7zM7 19v-1h10v1H7zm14.53-6.46l-6.02-8.59c-.43-.61-1.12-.95-1.85-.95h-3.32c-.73 0-1.42.34-1.85.95l-6.02 8.59c-.48.69-.5 1.6-.05 2.31.45.71 1.23 1.15 2.07 1.15h15.02c.84 0 1.62-.44 2.07-1.15.45-.71.43-1.62-.05-2.31zM12 5.5l5.25 7.5H6.75L12 5.5z"/></svg>
-								</div>
-								<?php if ( '' !== $fac_title ) : ?><h3 class="dnt-facility-title"><?php echo esc_html( $fac_title ); ?></h3><?php endif; ?>
-								<?php if ( '' !== $fac_desc ) : ?><p class="dnt-facility-desc"><?php echo esc_html( $fac_desc ); ?></p><?php endif; ?>
-							</div>
-							<?php if ( '' !== $fac_url ) : ?>
-								<a href="<?php echo $fac_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline dnt-facility-link">
-									<?php echo esc_html( $pick_hm( 'বিস্তারিত দেখুন', 'View Details' ) ); ?>
-								</a>
-							<?php endif; ?>
-						</div>
-					<?php endforeach; ?>
-				</div>
-			<?php endif; ?>
+<!-- Facilities Section -->
+<?php if ( ! empty( $facilities_list ) ) : ?>
+<section class="dnt-facilities-section">
+	<div class="dnt-container">
+		<div class="dnt-sec-head-center">
+			<h2><?php echo esc_html( $fac_heading ); ?></h2>
+			<p><?php echo wp_kses_post( nl2br( esc_html( $fac_subtitle ) ) ); ?></p>
 		</div>
-	</section>
+
+		<div class="dnt-facility-grid">
+			<?php foreach ( $facilities_list as $fac ) : ?>
+				<?php
+				$fac_title = $pick_hm( $fac['title_bn'] ?? '', $fac['title_en'] ?? '' );
+				$fac_desc  = $pick_hm( $fac['desc_bn'] ?? '', $fac['desc_en'] ?? '' );
+				$fac_url   = ! empty( $fac['url'] ) ? esc_url( $fac['url'] ) : '';
+				$fac_icon  = ! empty( $fac['icon'] ) ? $fac['icon'] : 'building';
+				if ( '' === $fac_title && '' === $fac_desc ) {
+					continue;
+				}
+				?>
+				<div class="dnt-facility-card">
+					<div>
+						<div class="dnt-facility-icon">
+							<?php echo $render_home_svg( $fac_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</div>
+						<?php if ( '' !== $fac_title ) : ?><h3 class="dnt-facility-title"><?php echo esc_html( $fac_title ); ?></h3><?php endif; ?>
+						<?php if ( '' !== $fac_desc ) : ?><p class="dnt-facility-desc"><?php echo esc_html( $fac_desc ); ?></p><?php endif; ?>
+					</div>
+					<?php if ( '' !== $fac_url ) : ?>
+						<a href="<?php echo $fac_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-facility-btn">
+							<?php echo esc_html( $pick_hm( 'বিস্তারিত দেখুন', 'View Details' ) ); ?>
+						</a>
+					<?php endif; ?>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</div>
+</section>
 <?php endif; ?>
 
-<!-- Upcoming Events Section - 4 Column Layout -->
+<!-- Upcoming Events Section -->
 <section class="dnt-events-section">
 	<div class="dnt-container">
-		<div class="dnt-events-title-wrap">
-			<h2 class="dnt-events-heading"><?php echo esc_html( $pick_hm( 'আসন্ন ইভেন্টসমূহ', 'Upcoming Events' ) ); ?></h2>
+		<div class="dnt-sec-head-center">
+			<h2><?php echo esc_html( $pick_hm( 'সাম্প্রতিক ও আসন্ন ইভেন্টসমূহ', 'Recent & Upcoming Events' ) ); ?></h2>
+			<p><?php echo esc_html( $pick_hm( 'প্রতিষ্ঠানের ক্রীড়া, সাংস্কৃতিক, বিজ্ঞান মেলা ও সহ-শিক্ষা কার্যক্রমের ঝলক', 'Highlights of sports, cultural programs, science fairs, and co-curricular events' ) ); ?></p>
 		</div>
 
 		<div class="dnt-event-grid">
@@ -651,11 +705,12 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 				? $wpdb->get_results(
 					$wpdb->prepare(
 						"SELECT * FROM `{$table_notices}`
-						 WHERE status = %s AND notice_type = %s
-						 ORDER BY id DESC
+						 WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )
+						 ORDER BY COALESCE(NULLIF(event_date, '1970-01-01'), NULLIF(publish_date, '1970-01-01'), created_at) DESC, id DESC
 						 LIMIT 4",
 						'Published',
-						'Event'
+						'event',
+						'event'
 					)
 				)
 				: array();
@@ -671,27 +726,29 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 
 					$event_date_raw = ( ! empty( $event->event_date ) && '1970-01-01' !== $event->event_date )
 						? $event->event_date
-						: $event->created_at;
+						: ( ( ! empty( $event->publish_date ) && '1970-01-01' !== $event->publish_date ) ? $event->publish_date : $event->created_at );
 
 					$event_ts     = strtotime( (string) $event_date_raw );
-					$formatted_dt = $event_ts ? date_i18n( 'j F, Y', $event_ts ) : '';
+					$formatted_dt = $event_ts ? gmdate( 'j F, Y', $event_ts ) : '';
 					$display_dt   = dnt_convert_to_bangla_nums( $formatted_dt );
-
-					$event_url = home_url( '/single-event/?id=' . absint( $event->id ) );
+					$event_url    = home_url( '/single-event/?id=' . absint( $event->id ) );
 					?>
 					<div class="dnt-event-item">
 						<a href="<?php echo esc_url( $event_url ); ?>" class="dnt-event-link">
-							<?php if ( ! empty( $img_url ) ) : ?>
+							<?php if ( '' !== $img_url ) : ?>
 								<div class="dnt-event-thumb" data-bg="<?php echo esc_url( $img_url ); ?>"></div>
 							<?php endif; ?>
 							<div class="dnt-event-content">
-								<h4 class="dnt-event-title">
-									<?php echo esc_html( $event->title ); ?>
-								</h4>
+								<div>
+									<?php if ( ! empty( $event->notice_type ) ) : ?>
+										<span class="dnt-event-cat"><?php echo esc_html( $event->notice_type ); ?></span>
+									<?php endif; ?>
+									<h4 class="dnt-event-title"><?php echo esc_html( $event->title ); ?></h4>
+								</div>
 								<?php if ( '' !== $display_dt ) : ?>
 									<p class="dnt-event-date">
-										<svg class="dnt-svg-icon dnt-icon-xs dnt-event-date-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
-										<?php echo esc_html( $display_dt ); ?>
+										<svg width="14" height="14" viewBox="0 0 24 24" fill="#006a4e" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10z"/></svg>
+										<span><?php echo esc_html( $display_dt ); ?></span>
 									</p>
 								<?php endif; ?>
 							</div>
@@ -702,9 +759,30 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			else :
 				?>
 				<div class="dnt-events-empty">
-					<p><?php echo esc_html( $pick_hm( 'কোনো সাম্প্রতিক একাডেমি ইভেন্ট পাওয়া যায়নি।', 'No recent academy events found.' ) ); ?></p>
+					<p><?php echo esc_html( $pick_hm( 'কোনো সাম্প্রতিক ইভেন্ট পাওয়া যায়নি।', 'No recent events found.' ) ); ?></p>
 				</div>
 			<?php endif; ?>
+		</div>
+	</div>
+</section>
+
+<!-- Bottom Admission CTA Banner -->
+<section class="dnt-container dnt-cta-banner-wrap">
+	<div class="dnt-cta-banner">
+		<div>
+			<?php if ( '' !== $cta_badge ) : ?>
+				<span class="dnt-cta-badge"><?php echo esc_html( $cta_badge ); ?></span>
+			<?php endif; ?>
+			<h2><?php echo esc_html( $cta_title ); ?></h2>
+			<?php if ( '' !== $cta_desc ) : ?>
+				<p><?php echo esc_html( $cta_desc ); ?></p>
+			<?php endif; ?>
+		</div>
+		<div>
+			<a href="<?php echo esc_url( $cta_btn_url ); ?>" class="dnt-btn dnt-btn-accent dnt-btn-lg">
+				<span><?php echo esc_html( $cta_btn_text ); ?></span>
+				<span>→</span>
+			</a>
 		</div>
 	</div>
 </section>

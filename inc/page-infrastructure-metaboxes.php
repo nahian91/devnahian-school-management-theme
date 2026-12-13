@@ -76,7 +76,7 @@ if ( ! function_exists( 'devnahian_register_infrastructure_metabox' ) ) {
 	 * @param WP_Post $post      Current post object.
 	 */
 	function devnahian_register_infrastructure_metabox( $post_type,$post ) {
-		if ( 'page' !== $post_type \vert{}\vert{} !$post instanceof WP_Post ) {
+		if ( 'page' !== $post_type || !$post instanceof WP_Post ) {
 			return;
 		}
 
@@ -109,7 +109,7 @@ if ( ! function_exists( 'devnahian_enqueue_infrastructure_metabox_assets' ) ) {
 			return;
 		}
 		global $post;
-		if ( ! $post instanceof WP_Post \vert{}\vert{} 'page' !==$post->post_type ) {
+		if ( ! $post instanceof WP_Post || 'page' !==$post->post_type ) {
 			return;
 		}
 
