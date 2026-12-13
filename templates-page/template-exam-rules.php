@@ -1,6 +1,6 @@
 <?php
 /**
- * Template Name: Template Exam Rules.
+ * Template Name: Template Exam Rules
  *
  * @package Devnahian_School_Website
  * @subpackage DNT Theme
@@ -21,6 +21,23 @@ if ( ! $exam_page_id ) {
 	$exam_page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
 }
 
+$is_en = function_exists( 'devnahian_get_current_lang' )
+	? ( 'en' === devnahian_get_current_lang() )
+	: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
+
+$school_settings = function_exists( 'devnahian_get_theme_school_settings' )
+	? devnahian_get_theme_school_settings()
+	: array();
+
+$site_fallback_name = (string) get_bloginfo( 'name' );
+$school_name_bn     = ! empty( $school_settings['school_name_bn'] )
+	? (string) $school_settings['school_name_bn']
+	: ( ! empty( $school_settings['school_name_en'] ) ? (string) $school_settings['school_name_en'] : $site_fallback_name );
+$school_name_en     = ! empty( $school_settings['school_name_en'] )
+	? (string) $school_settings['school_name_en']
+	: ( ! empty( $school_settings['school_name_bn'] ) ? (string) $school_settings['school_name_bn'] : $site_fallback_name );
+$active_school_name = $is_en ? $school_name_en : $school_name_bn;
+
 $pick_er = static function ( $bn, $en = '' ) {
 	if ( function_exists( 'devnahian_get_exam_rules_bilingual_val' ) ) {
 		return devnahian_get_exam_rules_bilingual_val( $bn, $en );
@@ -39,12 +56,21 @@ $eval_heading = '' !== $pick_er( $meta['eval_heading_bn'] ?? '', $meta['eval_hea
 	? $pick_er( $meta['eval_heading_bn'] ?? '', $meta['eval_heading_en'] ?? '' )
 	: $pick_er( 'মূল্যায়ন কাঠামো', 'Evaluation System' );
 
+$default_eval_bn = sprintf(
+	/* translators: %s: School Name in Bangla */
+	'%s-এ জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) এবং শিক্ষা মন্ত্রণালয়ের সর্বশেষ নির্দেশিকা মোতাবেক শিক্ষার্থীদের মেধা মূল্যায়ন করা হয়। আমাদের প্রতিষ্ঠানে বছরে প্রধানত দুটি সামষ্টিক পরীক্ষা এবং নিয়মিত ধারাবাহিক মূল্যায়ন (Class Test / Assignment) ব্যবস্থা চালু রয়েছে।',
+	$active_school_name
+);
+
+$default_eval_en = sprintf(
+	/* translators: %s: School Name in English */
+	'At %s, student performance is evaluated in accordance with the National Curriculum and Textbook Board (NCTB) and the latest guidelines of the Ministry of Education. We conduct two main summative exams each year along with regular continuous assessment (Class Test / Assignment).',
+	$active_school_name
+);
+
 $eval_intro = '' !== $pick_er( $meta['eval_intro_bn'] ?? '', $meta['eval_intro_en'] ?? '' )
 	? $pick_er( $meta['eval_intro_bn'] ?? '', $meta['eval_intro_en'] ?? '' )
-	: $pick_er(
-		'গ্রীন জেমস ইন্টারন্যাশনাল স্কুল এন্ড কলেজ-এ জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) এবং শিক্ষা মন্ত্রণালয়ের সর্বশেষ নির্দেশিকা মোতাবেক শিক্ষার্থীদের মেধা মূল্যায়ন করা হয়। আমাদের প্রতিষ্ঠানে বছরে প্রধানত দুটি সামষ্টিক পরীক্ষা এবং নিয়মিত ধারাবাহিক মূল্যায়ন (Class Test / Assignment) ব্যবস্থা চালু রয়েছে।',
-		'At Green Gems International School & College, student performance is evaluated in accordance with the National Curriculum and Textbook Board (NCTB) and the latest guidelines of the Ministry of Education. We conduct two main summative exams each year along with regular continuous assessment (Class Test / Assignment).'
-	);
+	: $pick_er( $default_eval_bn, $default_eval_en );
 
 $steps_list = ! empty( $meta['steps'] ) && is_array( $meta['steps'] )
 	? $meta['steps']
@@ -87,74 +113,74 @@ $col_remarks = $pick_er( 'মন্তব্য (Remarks)', 'Remarks' );
 
 $grading_rows = array(
 	array(
-		'marks_bn'   => '৮০ - ১০০',
-		'marks_en'   => '80 - 100',
-		'grade_bn'   => 'A+',
-		'grade_en'   => 'A+',
-		'gp_bn'      => '৫.০০',
-		'gp_en'      => '5.00',
-		'remark_bn'  => 'অসাধারণ (Outstanding)',
-		'remark_en'  => 'Outstanding',
+		'marks_bn'  => '৮০ - ১০০',
+		'marks_en'  => '80 - 100',
+		'grade_bn'  => 'A+',
+		'grade_en'  => 'A+',
+		'gp_bn'     => '৫.০০',
+		'gp_en'     => '5.00',
+		'remark_bn' => 'অসাধারণ (Outstanding)',
+		'remark_en' => 'Outstanding',
 	),
 	array(
-		'marks_bn'   => '৭০ - ৭৯',
-		'marks_en'   => '70 - 79',
-		'grade_bn'   => 'A',
-		'grade_en'   => 'A',
-		'gp_bn'      => '৪.০০',
-		'gp_en'      => '4.00',
-		'remark_bn'  => 'চমৎকার (Excellent)',
-		'remark_en'  => 'Excellent',
+		'marks_bn'  => '৭০ - ৭৯',
+		'marks_en'  => '70 - 79',
+		'grade_bn'  => 'A',
+		'grade_en'  => 'A',
+		'gp_bn'     => '৪.০০',
+		'gp_en'     => '4.00',
+		'remark_bn' => 'চমৎকার (Excellent)',
+		'remark_en' => 'Excellent',
 	),
 	array(
-		'marks_bn'   => '৬০ - ৬৯',
-		'marks_en'   => '60 - 69',
-		'grade_bn'   => 'A-',
-		'grade_en'   => 'A-',
-		'gp_bn'      => '৩.৫০',
-		'gp_en'      => '3.50',
-		'remark_bn'  => 'খুব ভালো (Very Good)',
-		'remark_en'  => 'Very Good',
+		'marks_bn'  => '৬০ - ৬৯',
+		'marks_en'  => '60 - 69',
+		'grade_bn'  => 'A-',
+		'grade_en'  => 'A-',
+		'gp_bn'     => '৩.৫০',
+		'gp_en'     => '3.50',
+		'remark_bn' => 'খুব ভালো (Very Good)',
+		'remark_en' => 'Very Good',
 	),
 	array(
-		'marks_bn'   => '৫০ - ৫৯',
-		'marks_en'   => '50 - 59',
-		'grade_bn'   => 'B',
-		'grade_en'   => 'B',
-		'gp_bn'      => '৩.০০',
-		'gp_en'      => '3.00',
-		'remark_bn'  => 'ভালো (Good)',
-		'remark_en'  => 'Good',
+		'marks_bn'  => '৫০ - ৫৯',
+		'marks_en'  => '50 - 59',
+		'grade_bn'  => 'B',
+		'grade_en'  => 'B',
+		'gp_bn'     => '৩.০০',
+		'gp_en'     => '3.00',
+		'remark_bn' => 'ভালো (Good)',
+		'remark_en' => 'Good',
 	),
 	array(
-		'marks_bn'   => '৪০ - ৪৯',
-		'marks_en'   => '40 - 49',
-		'grade_bn'   => 'C',
-		'grade_en'   => 'C',
-		'gp_bn'      => '২.০০',
-		'gp_en'      => '2.00',
-		'remark_bn'  => 'চলনসই (Satisfactory)',
-		'remark_en'  => 'Satisfactory',
+		'marks_bn'  => '৪০ - ৪৯',
+		'marks_en'  => '40 - 49',
+		'grade_bn'  => 'C',
+		'grade_en'  => 'C',
+		'gp_bn'     => '২.০০',
+		'gp_en'     => '2.00',
+		'remark_bn' => 'চলনসই (Satisfactory)',
+		'remark_en' => 'Satisfactory',
 	),
 	array(
-		'marks_bn'   => '৩৩ - ৩৯',
-		'marks_en'   => '33 - 39',
-		'grade_bn'   => 'D',
-		'grade_en'   => 'D',
-		'gp_bn'      => '১.০০',
-		'gp_en'      => '1.00',
-		'remark_bn'  => 'উত্তীর্ণ (Pass)',
-		'remark_en'  => 'Pass',
+		'marks_bn'  => '৩৩ - ৩৯',
+		'marks_en'  => '33 - 39',
+		'grade_bn'  => 'D',
+		'grade_en'  => 'D',
+		'gp_bn'     => '১.০০',
+		'gp_en'     => '1.00',
+		'remark_bn' => 'উত্তীর্ণ (Pass)',
+		'remark_en' => 'Pass',
 	),
 	array(
-		'marks_bn'   => '০০ - ৩২',
-		'marks_en'   => '00 - 32',
-		'grade_bn'   => 'F',
-		'grade_en'   => 'F',
-		'gp_bn'      => '০.০০',
-		'gp_en'      => '0.00',
-		'remark_bn'  => 'অকৃতকার্য (Fail)',
-		'remark_en'  => 'Fail',
+		'marks_bn'  => '০০ - ৩২',
+		'marks_en'  => '00 - 32',
+		'grade_bn'  => 'F',
+		'grade_en'  => 'F',
+		'gp_bn'     => '০.০০',
+		'gp_en'     => '0.00',
+		'remark_bn' => 'অকৃতকার্য (Fail)',
+		'remark_en' => 'Fail',
 	),
 );
 

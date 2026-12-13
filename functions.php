@@ -241,6 +241,9 @@ $devnahian_includes = array(
 	'/inc/page-about-metaboxes.php',
 	'/inc/page-admission-metaboxes.php',
 	'/inc/page-exam-rules-metaboxes.php',
+	'/inc/page-extra-curricullam-metaboxes.php',
+	'/inc/page-uniform-metaboxes.php',
+	'/inc/page-rules-metaboxes.php',
 	'/inc/page-contact-metabox.php',
 );
 
@@ -606,12 +609,18 @@ add_action(
 				var isAbout = tpl.indexOf('template-about') !== -1 || tpl === 'about.php';
 				var isAdmission = tpl.indexOf('template-admission') !== -1 || tpl.indexOf('admission') !== -1;
 				var isExamRules = tpl.indexOf('template-exam-rules') !== -1 || tpl.indexOf('exam-rules') !== -1;
+				var isExtra = tpl.indexOf('template-extra-curricullam') !== -1 || tpl.indexOf('extra-curricullam') !== -1 || tpl.indexOf('extra-curriculum') !== -1;
+				var isUniform = tpl.indexOf('template-uniform') !== -1 || tpl.indexOf('uniform') !== -1;
+				var isRules = tpl.indexOf('template-rules') !== -1 || tpl === 'rules.php';
 
 				$('#devnahian_template_staff_directory_metabox').toggle(isStaff);
 				$('#devnahian_template_resource_metabox').toggle(isResource);
 				$('#devnahian_template_about_metabox').toggle(isAbout);
 				$('#devnahian_template_admission_metabox').toggle(isAdmission);
 				$('#devnahian_template_exam_rules_metabox').toggle(isExamRules);
+				$('#devnahian_template_extra_metabox').toggle(isExtra);
+				$('#devnahian_template_uniform_metabox').toggle(isUniform);
+				$('#devnahian_template_rules_metabox').toggle(isRules);
 			}
 			toggleTemplateMetaboxes();
 			$(document).on('change', '#page_template', toggleTemplateMetaboxes);

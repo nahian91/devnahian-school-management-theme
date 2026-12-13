@@ -20,23 +20,47 @@ $school_settings = function_exists( 'devnahian_get_theme_school_settings' ) ? de
 $bc_settings     = function_exists( 'devnahian_get_page_breadcrumb_settings' ) ? devnahian_get_page_breadcrumb_settings( $contact_page_id ) : array();
 
 $t = static function ( $bn, $en ) {
-	return function_exists( 'devnahian_t' ) ? devnahian_t( $bn, $en ) : $bn;
+	if ( function_exists( 'devnahian_t' ) ) {
+		return devnahian_t( $bn, $en );
+	}
+	return '' !== $bn ? $bn : $en;
 };
 
 $banner_bg        = ! empty( $bc_settings['bg_url'] ) ? $bc_settings['bg_url'] : '';
 $page_title       = ! empty( $bc_settings['title'] ) ? $bc_settings['title'] : get_the_title( $contact_page_id );
 $breadcrumb_label = ! empty( $bc_settings['label'] ) ? $bc_settings['label'] : get_the_title( $contact_page_id );
 
-$address_text  = isset( $school_settings['address'] ) ? (string) $school_settings['address'] : '';
-$phone_display = isset( $school_settings['phone'] ) ? (string) $school_settings['phone'] : '';
-$phone_raw     = preg_replace( '/[^0-9+]/', '', $phone_display );
-$email_address = isset( $school_settings['email'] ) ? (string) $school_settings['email'] : '';
-$office_hours  = isset( $school_settings['office_hours'] ) ? (string) $school_settings['office_hours'] : '';
-$map_embed_url = isset( $school_settings['map_embed_url'] ) ? (string) $school_settings['map_embed_url'] : '';
+$address_text    = isset( $school_settings['address'] ) ? (string) $school_settings['address'] : '';
+$phone_display   = isset( $school_settings['phone'] ) ? (string) $school_settings['phone'] : '';
+$hotline_display = isset( $school_settings['hotline'] ) ? (string) $school_settings['hotline'] : '';
+$phone_text      = '' !== $phone_display ? $phone_display : $hotline_display;
+$phone_raw       = preg_replace( '/[^0-9+]/', '', $phone_text );
+$email_address   = isset( $school_settings['email'] ) ? (string) $school_settings['email'] : '';
+$secondary_email = isset( $school_settings['secondary_email'] ) ? (string) $school_settings['secondary_email'] : '';
+$office_hours    = isset( $school_settings['office_hours'] ) ? (string) $school_settings['office_hours'] : '';
+$map_embed_url   = isset( $school_settings['map_embed_url'] ) ? (string) $school_settings['map_embed_url'] : '';
+
+$status_code = isset( $_GET['inquiry_status'] ) ? sanitize_key( wp_unslash( $_GET['inquiry_status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+$server_msg  = '';
+$server_cls  = '';
+
+if ( 'sent' === $status_code ) {
+	$server_msg = $t(
+		'ধন্যবাদ! আপনার বার্তাটি সফলভাবে পাঠানো হয়েছে। আমরা শীঘ্রই আপনার সাথে যোগাযোগ করব।',
+		'Thank you! Your message has been sent successfully. We will get back to you soon.'
+	);
+	$server_cls = 'is-success';
+} elseif ( 'error' === $status_code ) {
+	$server_msg = $t(
+		'দুঃখিত, অনুগ্রহ করে প্রয়োজনীয় সকল তথ্য সঠিকভাবে পূরণ করুন অথবা পুনরায় চেষ্টা করুন।',
+		'Sorry, please fill out all required fields properly or try again.'
+	);
+	$server_cls = 'is-error';
+}
 
 $feedback_notice = $t(
-	'আপনার অনুসন্ধানটি ফর্মের ফিল্ডে প্রস্তুত আছে। লাইভ সাবমিশন চালু করতে ফর্মের action হ্যান্ডলার যুক্ত করুন।',
-	'Your inquiry is ready in the form fields. Please connect a form action handler for live submission.'
+	'আপনার অনুসন্ধানটি ফর্মের ফিল্ডে প্রস্তুত আছে। লাইভ সাবমিশন চালু করতে functions.php-এ dnt_contact_inquiry_handler হ্যান্ডলারটি যুক্ত করুন।',
+	'Your inquiry is ready in the form fields. Add the dnt_contact_inquiry_handler action in functions.php for live submission.'
 );
 
 $contact_inline_css = '
@@ -49,6 +73,8 @@ $contact_inline_css = '
 	.dnt-btn-icon{vertical-align:middle;margin-right:4px;}
 	.dnt-contact-feedback{margin-top:14px;font-size:14px;line-height:1.5;}
 	.dnt-contact-feedback.is-notice{padding:10px 14px;border-radius:4px;background:#eff6ff;color:#1e3a8a;border-left:4px solid #0d6efd;}
+	.dnt-contact-feedback.is-success{padding:10px 14px;border-radius:4px;background:#ecfdf5;color:#065f46;border-left:4px solid #059669;}
+	.dnt-contact-feedback.is-error{padding:10px 14px;border-radius:4px;background:#fef2f2;color:#991b1b;border-left:4px solid #dc2626;}
 	.dnt-map-container{border-radius:8px;overflow:hidden;box-shadow:0 4px 10px rgba(0,0,0,0.05);border:1px solid #e5e7eb;}
 	.dnt-map-iframe{display:block;width:100%;height:400px;border:0;}
 	@media screen and (max-width:768px){.dnt-form-span-2{grid-column:span 1;}.dnt-map-iframe{height:300px;}}
@@ -66,6 +92,10 @@ if ( '' !== $banner_bg ) {
 		esc_url( $banner_bg )
 	);
 }
+
+$form_action_url = has_action( 'admin_post_dnt_contact_inquiry_handler' )
+	? esc_url( admin_url( 'admin-post.php' ) )
+	: '#';
 
 get_header();
 ?>
@@ -100,7 +130,7 @@ get_header();
 		<div class="dnt-container dnt-page-grid">
 
 			<main class="dnt-page-content">
-				<?php if ( '' !== $address_text || '' !== $phone_display || '' !== $email_address || '' !== $office_hours ) : ?>
+				<?php if ( '' !== $address_text || '' !== $phone_text || '' !== $email_address || '' !== $secondary_email || '' !== $office_hours ) : ?>
 					<h2 class="dnt-section-heading">
 						<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 							<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
@@ -123,7 +153,7 @@ get_header();
 							</div>
 						<?php endif; ?>
 
-						<?php if ( '' !== $phone_display ) : ?>
+						<?php if ( '' !== $phone_text ) : ?>
 							<div class="dnt-contact-card">
 								<div class="dnt-contact-card-icon">
 									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -135,16 +165,16 @@ get_header();
 									<p>
 										<?php echo esc_html( $t( 'হটলাইন:', 'Hotline:' ) ); ?>
 										<?php if ( '' !== $phone_raw ) : ?>
-											<a href="tel:<?php echo esc_attr( $phone_raw ); ?>" class="dnt-contact-link"><?php echo esc_html( $phone_display ); ?></a>
+											<a href="tel:<?php echo esc_attr( $phone_raw ); ?>" class="dnt-contact-link"><?php echo esc_html( $phone_text ); ?></a>
 										<?php else : ?>
-											<span><?php echo esc_html( $phone_display ); ?></span>
+											<span><?php echo esc_html( $phone_text ); ?></span>
 										<?php endif; ?>
 									</p>
 								</div>
 							</div>
 						<?php endif; ?>
 
-						<?php if ( '' !== $email_address ) : ?>
+						<?php if ( '' !== $email_address || '' !== $secondary_email ) : ?>
 							<div class="dnt-contact-card">
 								<div class="dnt-contact-card-icon">
 									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
@@ -154,7 +184,15 @@ get_header();
 								<div class="dnt-contact-card-details">
 									<h4><?php echo esc_html( $t( 'ইমেইল ঠিকানা', 'Email Address' ) ); ?></h4>
 									<p>
-										<a href="mailto:<?php echo esc_attr( sanitize_email( $email_address ) ); ?>" class="dnt-contact-link"><?php echo esc_html( $email_address ); ?></a>
+										<?php if ( '' !== $email_address ) : ?>
+											<a href="mailto:<?php echo esc_attr( sanitize_email( $email_address ) ); ?>" class="dnt-contact-link"><?php echo esc_html( $email_address ); ?></a>
+										<?php endif; ?>
+										<?php if ( '' !== $email_address && '' !== $secondary_email ) : ?>
+											<br>
+										<?php endif; ?>
+										<?php if ( '' !== $secondary_email ) : ?>
+											<a href="mailto:<?php echo esc_attr( sanitize_email( $secondary_email ) ); ?>" class="dnt-contact-link"><?php echo esc_html( $secondary_email ); ?></a>
+										<?php endif; ?>
 									</p>
 								</div>
 							</div>
@@ -177,14 +215,19 @@ get_header();
 				<?php endif; ?>
 
 				<!-- যোগাযোগ ফর্ম -->
-				<h2 class="dnt-section-heading <?php echo ( '' !== $address_text || '' !== $phone_display || '' !== $email_address || '' !== $office_hours ) ? 'dnt-section-spaced' : ''; ?>">
+				<h2 class="dnt-section-heading <?php echo ( '' !== $address_text || '' !== $phone_text || '' !== $email_address || '' !== $secondary_email || '' !== $office_hours ) ? 'dnt-section-spaced' : ''; ?>">
 					<svg class="dnt-icon-heading" viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 						<path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
 					</svg>
 					<?php echo esc_html( $t( 'অনলাইন অনুসন্ধান ও জিজ্ঞাসা', 'Online Inquiry & Feedback' ) ); ?>
 				</h2>
 				<div class="dnt-contact-form-wrapper">
-					<form action="#" method="post" class="dnt-contact-form">
+					<form action="<?php echo $form_action_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" method="post" class="dnt-contact-form">
+						<?php if ( has_action( 'admin_post_dnt_contact_inquiry_handler' ) ) : ?>
+							<input type="hidden" name="action" value="dnt_contact_inquiry_handler">
+							<input type="hidden" name="redirect_to" value="<?php echo esc_url( get_permalink( $contact_page_id ) ); ?>">
+							<?php wp_nonce_field( 'dnt_contact_inquiry_nonce_action', 'dnt_contact_inquiry_nonce' ); ?>
+						<?php endif; ?>
 						<div class="dnt-form-grid">
 							<div class="dnt-form-group">
 								<label for="contact-name"><?php echo esc_html( $t( 'আপনার পূর্ণ নাম', 'Your Full Name' ) ); ?> <span>*</span></label>
@@ -219,7 +262,7 @@ get_header();
 								</svg> <?php echo esc_html( $t( 'সাবমিট করুন', 'Submit' ) ); ?>
 							</button>
 						</div>
-						<div class="dnt-contact-feedback" role="status" aria-live="polite"></div>
+						<div class="dnt-contact-feedback <?php echo esc_attr( $server_cls ); ?>" role="status" aria-live="polite"><?php echo esc_html( $server_msg ); ?></div>
 					</form>
 				</div>
 
