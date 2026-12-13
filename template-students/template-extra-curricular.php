@@ -31,6 +31,60 @@ $pick_ec = static function ( $bn, $en = '' ) {
 	return '' !== $bn ? $bn : $en;
 };
 
+/**
+ * Resolve clean inline SVG icon from icon key/class or fallback type.
+ *
+ * @param string $icon_key Icon class or slug.
+ * @param string $fallback Fallback icon type ('club' or 'achievement').
+ * @return string
+ */
+$render_ec_svg = static function ( $icon_key, $fallback = 'club' ) {
+	$key = strtolower( trim( (string) $icon_key ) );
+
+	$svgs = array(
+		'flask'   => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>',
+		'debate'  => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+		'camera'  => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+		'sports'  => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M11.9 6.7s-3 1.3-5 3.6c0 0 0 3.6 1.9 5.9 0 0 3.1.7 6.2 0 0 0 1.9-2.3 1.9-5.9 0 .1-2-2.3-5-3.6"/><path d="M11.9 6.7V2"/><path d="M16.9 10.3l4.5-1.5"/><path d="M15 16.2l2.8 3.8"/><path d="M8.8 16.2L6 20"/><path d="M6.9 10.3L2.4 8.8"/></svg>',
+		'music'   => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>',
+		'book'    => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>',
+		'scout'   => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+		'award'   => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>',
+		'trophy'  => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>',
+		'star'    => '<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+	);
+
+	if ( false !== strpos( $key, 'flask' ) || false !== strpos( $key, 'science' ) || false !== strpos( $key, 'atom' ) ) {
+		return $svgs['flask'];
+	}
+	if ( false !== strpos( $key, 'pen' ) || false !== strpos( $key, 'debate' ) || false !== strpos( $key, 'mic' ) || false !== strpos( $key, 'comment' ) ) {
+		return $svgs['debate'];
+	}
+	if ( false !== strpos( $key, 'camera' ) || false !== strpos( $key, 'photo' ) || false !== strpos( $key, 'video' ) || false !== strpos( $key, 'media' ) ) {
+		return $svgs['camera'];
+	}
+	if ( false !== strpos( $key, 'sport' ) || false !== strpos( $key, 'futbol' ) || false !== strpos( $key, 'ball' ) ) {
+		return $svgs['sports'];
+	}
+	if ( false !== strpos( $key, 'music' ) || false !== strpos( $key, 'art' ) || false !== strpos( $key, 'palette' ) ) {
+		return $svgs['music'];
+	}
+	if ( false !== strpos( $key, 'book' ) || false !== strpos( $key, 'read' ) ) {
+		return $svgs['book'];
+	}
+	if ( false !== strpos( $key, 'scout' ) || false !== strpos( $key, 'compass' ) ) {
+		return $svgs['scout'];
+	}
+	if ( false !== strpos( $key, 'trophy' ) ) {
+		return $svgs['trophy'];
+	}
+	if ( false !== strpos( $key, 'award' ) || false !== strpos( $key, 'medal' ) ) {
+		return $svgs['award'];
+	}
+
+	return ( 'achievement' === $fallback ) ? $svgs['award'] : $svgs['star'];
+};
+
 $meta = function_exists( 'devnahian_get_template_extra_meta' )
 	? devnahian_get_template_extra_meta( $extra_page_id )
 	: array();
@@ -54,21 +108,21 @@ $clubs_list = ! empty( $meta['clubs'] ) && is_array( $meta['clubs'] )
 	? $meta['clubs']
 	: array(
 		array(
-			'icon'    => 'fa-solid fa-flask-vial',
+			'icon'    => 'flask',
 			'name_bn' => 'সায়েন্স ক্লাব',
 			'name_en' => 'Science Club',
 			'desc_bn' => 'বিজ্ঞান মেলা, প্রজেক্ট প্রদর্শনী ও উদ্ভাবনী গবেষণায় হাতে-কলমে শিক্ষা।',
 			'desc_en' => 'Hands-on learning through science fairs, project showcases, and innovative research.',
 		),
 		array(
-			'icon'    => 'fa-solid fa-pen-nib',
+			'icon'    => 'debate',
 			'name_bn' => 'ডিবেটিং ক্লাব',
 			'name_en' => 'Debating Club',
 			'desc_bn' => 'যুক্তিবিদ্যা, পাবলিক স্পিকিং ও সমালোচনামূলক চিন্তাশক্তি বিকাশে প্রশিক্ষণ।',
 			'desc_en' => 'Training in logic, public speaking, and critical thinking skills.',
 		),
 		array(
-			'icon'    => 'fa-solid fa-camera',
+			'icon'    => 'camera',
 			'name_bn' => 'ফটো ও মিডিয়া ক্লাব',
 			'name_en' => 'Photo & Media Club',
 			'desc_bn' => 'ফটোগ্রাফি ওয়ার্কশপ, সিনেমাটিক ভিডিও এডিটিং ও ডিজিটাল মিডিয়া ক্যাম্পেইন।',
@@ -140,14 +194,14 @@ $achievements_list = ! empty( $meta['achievements'] ) && is_array( $meta['achiev
 	? $meta['achievements']
 	: array(
 		array(
-			'icon'     => 'fa-solid fa-award',
+			'icon'     => 'award',
 			'title_bn' => 'জাতীয় বিজ্ঞান অলিম্পিয়াড',
 			'title_en' => 'National Science Olympiad',
 			'desc_bn'  => 'জেলা পর্যায়ে শ্রেষ্ঠ স্কুল হিসেবে রানার্স-আপ হওয়ার গৌরব অর্জন করেছে আমাদের সায়েন্স ক্লাব টিম।',
 			'desc_en'  => 'Our Science Club team achieved runners-up recognition at the district level.',
 		),
 		array(
-			'icon'     => 'fa-solid fa-trophy',
+			'icon'     => 'trophy',
 			'title_bn' => 'স্কাউট মেডেল',
 			'title_en' => 'Scout Award & Recognition',
 			'desc_bn'  => 'আমাদের ৪ জন স্কাউট সদস্য প্রেসিডেন্ট স্কাউট অ্যাওয়ার্ড প্রাপ্তি নিশ্চিত করেছে চলতি বছর।',
@@ -174,8 +228,8 @@ $extra_inline_css = sprintf(
 	.dnt-routine-table tbody tr{cursor:pointer;transition:background-color 0.2s ease;}
 	.dnt-routine-table tbody tr.is-selected{background-color:#eff6ff;}
 	.dnt-routine-table tbody tr.dnt-row-highlight.is-selected{background-color:#dbeafe;}
-	.dnt-gb-img i{font-size:32px;}
-	.dnt-timeline-icon i{font-size:15px;}',
+	.dnt-gb-img svg{width:32px;height:32px;display:block;}
+	.dnt-timeline-icon svg{width:16px;height:16px;display:block;}',
 	$extra_banner_url
 );
 wp_add_inline_style( 'devnahian-main-style', $extra_inline_css );
@@ -242,14 +296,14 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 								<?php
 								$c_name = $pick_ec( $club['name_bn'] ?? '', $club['name_en'] ?? '' );
 								$c_desc = $pick_ec( $club['desc_bn'] ?? '', $club['desc_en'] ?? '' );
-								$c_icon = ! empty( $club['icon'] ) ? (string) $club['icon'] : 'fa-solid fa-flask-vial';
+								$c_icon = ! empty( $club['icon'] ) ? (string) $club['icon'] : 'flask';
 								if ( '' === $c_name && '' === $c_desc ) {
 									continue;
 								}
 								?>
 								<div class="dnt-gb-card">
 									<div class="dnt-gb-img">
-										<i class="<?php echo esc_attr( $c_icon ); ?>" aria-hidden="true"></i>
+										<?php echo $render_ec_svg( $c_icon, 'club' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									</div>
 									<?php if ( '' !== $c_name ) : ?>
 										<div class="dnt-gb-name"><?php echo esc_html( $c_name ); ?></div>
@@ -317,14 +371,14 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 								<?php
 								$a_title = $pick_ec( $ach['title_bn'] ?? '', $ach['title_en'] ?? '' );
 								$a_desc  = $pick_ec( $ach['desc_bn'] ?? '', $ach['desc_en'] ?? '' );
-								$a_icon  = ! empty( $ach['icon'] ) ? (string) $ach['icon'] : 'fa-solid fa-award';
+								$a_icon  = ! empty( $ach['icon'] ) ? (string) $ach['icon'] : 'award';
 								if ( '' === $a_title && '' === $a_desc ) {
 									continue;
 								}
 								?>
 								<div class="dnt-timeline-item">
 									<div class="dnt-timeline-icon">
-										<i class="<?php echo esc_attr( $a_icon ); ?>" aria-hidden="true"></i>
+										<?php echo $render_ec_svg( $a_icon, 'achievement' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 									</div>
 									<div class="dnt-timeline-content">
 										<?php if ( '' !== $a_title ) : ?>
