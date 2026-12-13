@@ -159,48 +159,56 @@ $resource_inline_css = '
 		object-fit:cover;
 		display:block;
 	}
+	.dnt-instrument-grid{
+		display:grid;
+		grid-template-columns:1fr;
+		gap:16px;
+		margin-top:14px;
+	}
 	.dnt-instrument-card{
-		padding:20px;
+		padding:0;
 		border-radius:12px;
 		border:1px solid #e2e8f0;
 		background:#ffffff;
 		box-shadow:0 4px 14px rgba(15,23,42,0.04);
 		transition:transform 0.22s ease,box-shadow 0.22s ease,border-color 0.22s ease;
 		display:flex;
-		flex-direction:column;
-		gap:12px;
+		flex-direction:row;
+		align-items:stretch;
+		overflow:hidden;
 	}
 	.dnt-instrument-card:hover{
-		transform:translateY(-3px);
-		box-shadow:0 12px 24px rgba(0,106,78,0.08);
+		transform:translateY(-2px);
+		box-shadow:0 10px 22px rgba(0,106,78,0.10);
 		border-color:#a7f3d0;
 	}
-	.dnt-instrument-card-top{
-		display:flex;
-		align-items:center;
-		gap:12px;
-	}
 	.dnt-instrument-card-icon{
-		width:46px;
-		height:46px;
-		border-radius:11px;
-		background:linear-gradient(135deg,#ecfdf5 0%,#d1fae5 100%);
-		color:#006a4e;
+		width:88px;
+		min-width:88px;
+		background:var(--dnt-color-primary, #006a4e);
+		color:#ffffff;
 		display:inline-flex;
 		align-items:center;
 		justify-content:center;
-		font-size:19px;
-		border:1px solid #a7f3d0;
+		font-size:28px;
 		flex-shrink:0;
 	}
-	.dnt-instrument-card-top h4{
+	.dnt-instrument-card-content{
+		flex:1;
+		padding:18px 22px;
+		display:flex;
+		flex-direction:column;
+		justify-content:center;
+		gap:6px;
+	}
+	.dnt-instrument-card-content h4{
 		margin:0;
-		font-size:16px;
+		font-size:17px;
 		font-weight:700;
 		color:#0f172a;
 		line-height:1.35;
 	}
-	.dnt-instrument-card p{
+	.dnt-instrument-card-content p{
 		margin:0;
 		font-size:14.5px;
 		color:#475569;
@@ -227,12 +235,15 @@ $resource_inline_css = '
 		line-height:1.6;
 	}
 	.dnt-rules-list li i{
-		color:#006a4e;
+		color:var(--dnt-color-primary, #006a4e);
 		margin-top:4px;
 		flex-shrink:0;
 	}
 	@media screen and (max-width:768px){
 		.dnt-resource-hero-thumb,.dnt-resource-hero-thumb img{max-height:240px;height:240px;}
+		.dnt-instrument-card{flex-direction:column;}
+		.dnt-instrument-card-icon{width:100%;min-width:0;height:68px;font-size:24px;}
+		.dnt-instrument-card-content{padding:16px;}
 	}
 ';
 wp_add_inline_style( 'devnahian-main-style', $resource_inline_css );
@@ -272,7 +283,7 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 					<div class="dnt-instrument-grid">
 						<?php
 						foreach ( $resource_data['features'] as $feature ) :
-							$f_icon  = isset( $feature['icon'] ) ? (string) $feature['icon'] : '';
+							$f_icon  = isset( $feature['icon'] ) ? (string) $feature['icon'] : 'fa-solid fa-flask';
 							$f_title = devnahian_get_resource_bilingual_val( $feature['title_bn'] ?? '', $feature['title_en'] ?? '' );
 							$f_desc  = devnahian_get_resource_bilingual_val( $feature['desc_bn'] ?? '', $feature['desc_en'] ?? '' );
 							if ( '' === $f_icon && '' === $f_title && '' === $f_desc ) {
@@ -280,23 +291,19 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 							}
 							?>
 							<div class="dnt-instrument-card">
-								<?php if ( '' !== $f_icon || '' !== $f_title ) : ?>
-									<div class="dnt-instrument-card-top">
-										<?php if ( '' !== $f_icon ) : ?>
-											<span class="dnt-instrument-card-icon" aria-hidden="true">
-												<i class="<?php echo esc_attr( $f_icon ); ?>"></i>
-											</span>
-										<?php endif; ?>
+								<div class="dnt-instrument-card-icon" aria-hidden="true">
+									<i class="<?php echo esc_attr( '' !== $f_icon ? $f_icon : 'fa-solid fa-flask' ); ?>"></i>
+								</div>
 
-										<?php if ( '' !== $f_title ) : ?>
-											<h4><?php echo esc_html( $f_title ); ?></h4>
-										<?php endif; ?>
-									</div>
-								<?php endif; ?>
+								<div class="dnt-instrument-card-content">
+									<?php if ( '' !== $f_title ) : ?>
+										<h4><?php echo esc_html( $f_title ); ?></h4>
+									<?php endif; ?>
 
-								<?php if ( '' !== $f_desc ) : ?>
-									<p><?php echo wp_kses_post( nl2br( esc_html( $f_desc ) ) ); ?></p>
-								<?php endif; ?>
+									<?php if ( '' !== $f_desc ) : ?>
+										<p><?php echo wp_kses_post( nl2br( esc_html( $f_desc ) ) ); ?></p>
+									<?php endif; ?>
+								</div>
 							</div>
 						<?php endforeach; ?>
 					</div>
