@@ -49,29 +49,182 @@ $active_heading       = $pick_val( $directory_data['heading_bn'], $directory_dat
 $active_intro_text    = $pick_val( $directory_data['intro_text_bn'], $directory_data['intro_text_en'] );
 $active_empty_message = $pick_val( $directory_data['empty_message_bn'], $directory_data['empty_message_en'] );
 
+$staff_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_staff ) ) === $table_staff );
+
 $staff_members = array();
-if ( 'all' === $directory_data['staff_type'] ) {
-	$staff_members = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT * FROM `{$table_staff}` WHERE status = %s ORDER BY order_number ASC, id ASC",
-			'Active'
-		)
-	);
-} elseif ( '' !== $directory_data['staff_type'] ) {
-	$staff_members = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT * FROM `{$table_staff}` WHERE status = %s AND LOWER(staff_type) = LOWER(%s) ORDER BY order_number ASC, id ASC",
-			'Active',
-			$directory_data['staff_type']
-		)
-	);
+$raw_type      = isset( $directory_data['staff_type'] ) ? trim( (string) $directory_data['staff_type'] ) : '';
+$lower_type    = strtolower( $raw_type );
+
+if ( $staff_table_exists && '' !== $raw_type ) {
+	if ( 'all' === $lower_type ) {
+		$staff_members = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table_staff}` WHERE status = %s ORDER BY order_number ASC, id ASC",
+				'Active'
+			)
+		);
+	} elseif ( in_array( $lower_type, array( 'school teacher', 'school_teacher', 'school' ), true ) ) {
+		$staff_members = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table_staff}` WHERE status = %s AND (LOWER(staff_type) IN (%s, %s, %s) OR LOWER(staff_type) LIKE %s) ORDER BY order_number ASC, id ASC",
+				'Active',
+				'school teacher',
+				'school_teacher',
+				'school',
+				'%school%'
+			)
+		);
+	} elseif ( in_array( $lower_type, array( 'college teacher', 'college_teacher', 'college' ), true ) ) {
+		$staff_members = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table_staff}` WHERE status = %s AND (LOWER(staff_type) IN (%s, %s, %s) OR LOWER(staff_type) LIKE %s) ORDER BY order_number ASC, id ASC",
+				'Active',
+				'college teacher',
+				'college_teacher',
+				'college',
+				'%college%'
+			)
+		);
+	} else {
+		$staff_members = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table_staff}` WHERE status = %s AND (LOWER(staff_type) = LOWER(%s) OR LOWER(staff_type) LIKE %s) ORDER BY order_number ASC, id ASC",
+				'Active',
+				$raw_type,
+				'%' . $wpdb->esc_like( $lower_type ) . '%'
+			)
+		);
+	}
 }
 
-$is_english_locale    = function_exists( 'devnahian_get_current_lang' )
+$is_english_locale = function_exists( 'devnahian_get_current_lang' )
 	? ( 'en' === devnahian_get_current_lang() )
 	: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
-$directory_inline_css = '.dnt-sd-empty{grid-column:1 / -1;text-align:center;}.dnt-sd-empty p{margin:0;}';
+
+$view_details_label = $pick_val( 'বিস্তারিত দেখুন', 'View Details' );
+$lbl_id             = $pick_val( 'আইডি', 'ID' );
+$lbl_designation    = $pick_val( 'পদবি', 'Designation' );
+$lbl_subject        = $pick_val( 'বিষয় / বিভাগ', 'Subject / Department' );
+$lbl_education      = $pick_val( 'শিক্ষাগত যোগ্যতা', 'Education' );
+$lbl_joining        = $pick_val( 'যোগদানের তারিখ', 'Joining Date' );
+$lbl_phone          = $pick_val( 'মোবাইল', 'Phone' );
+$lbl_email          = $pick_val( 'ইমেইল', 'Email' );
+$lbl_address        = $pick_val( 'ঠিকানা', 'Address' );
+$lbl_close          = $pick_val( 'বন্ধ করুন', 'Close' );
+$lbl_profile_title  = $pick_val( 'বিস্তারিত তথ্য', 'Profile Details' );
+
+$directory_inline_css = '
+	.dnt-sd-empty{grid-column:1 / -1;text-align:center;}
+	.dnt-sd-empty p{margin:0;}
+	.dnt-staff-details-btn{
+		margin-top:12px;
+		display:inline-flex;
+		align-items:center;
+		justify-content:center;
+		gap:6px;
+		padding:7px 14px;
+		border-radius:6px;
+		font-size:0.86rem;
+		font-weight:600;
+		text-decoration:none;
+		background:var(--dnt-color-primary, #006a4e);
+		color:#ffffff;
+		border:1px solid var(--dnt-color-primary, #006a4e);
+		cursor:pointer;
+		transition:all 0.2s ease;
+	}
+	.dnt-staff-details-btn:hover{
+		background:#004d38;
+		border-color:#004d38;
+		color:#ffffff;
+	}
+	#dntStaffDetailModal.dnt-sm-modal{
+		display:none;
+		position:fixed;
+		inset:0;
+		z-index:99999;
+		align-items:center;
+		justify-content:center;
+		padding:16px;
+	}
+	#dntStaffDetailModal.dnt-sm-modal.is-open{display:flex;}
+	#dntStaffDetailModal .dnt-sm-backdrop{
+		position:fixed;
+		inset:0;
+		background:rgba(15,23,42,0.7);
+	}
+	#dntStaffDetailModal .dnt-sm-dialog{
+		position:relative;
+		z-index:2;
+		width:100%;
+		max-width:540px;
+		background:#ffffff;
+		border-radius:12px;
+		box-shadow:0 20px 45px rgba(0,0,0,0.25);
+		overflow:hidden;
+		color:#1e293b;
+	}
+	#dntStaffDetailModal .dnt-sm-header{
+		background:#006a4e;
+		color:#ffffff;
+		padding:14px 20px;
+		display:flex;
+		align-items:center;
+		justify-content:space-between;
+	}
+	#dntStaffDetailModal .dnt-sm-header h3{
+		margin:0;
+		font-size:1.05rem;
+		font-weight:700;
+	}
+	#dntStaffDetailModal .dnt-sm-close{
+		background:transparent;
+		border:none;
+		color:#ffffff;
+		font-size:24px;
+		line-height:1;
+		cursor:pointer;
+	}
+	#dntStaffDetailModal .dnt-sm-body{padding:20px;}
+	#dntStaffDetailModal .dnt-sm-top{
+		display:flex;
+		align-items:center;
+		gap:14px;
+		padding-bottom:14px;
+		margin-bottom:14px;
+		border-bottom:1px solid #e2e8f0;
+	}
+	#dntStaffDetailModal .dnt-sm-avatar{
+		width:72px;
+		height:72px;
+		border-radius:50%;
+		object-fit:cover;
+		border:2px solid #006a4e;
+		background:#f1f5f9;
+		flex-shrink:0;
+	}
+	#dntStaffDetailModal .dnt-sm-name{margin:0 0 4px;font-size:1.15rem;font-weight:700;color:#0f172a;}
+	#dntStaffDetailModal .dnt-sm-sub{margin:0;font-size:0.9rem;color:#006a4e;font-weight:600;}
+	#dntStaffDetailModal .dnt-sm-list{
+		list-style:none;
+		margin:0;
+		padding:0;
+		display:grid;
+		grid-template-columns:1fr;
+		gap:8px;
+		font-size:0.9rem;
+	}
+	#dntStaffDetailModal .dnt-sm-list li{
+		padding:8px 10px;
+		background:#f8fafc;
+		border-radius:6px;
+		border:1px solid #e2e8f0;
+	}
+';
 wp_add_inline_style( 'devnahian-main-style', $directory_inline_css );
+
+$directory_inline_js = "document.addEventListener('DOMContentLoaded',function(){var modal=document.getElementById('dntStaffDetailModal');if(!modal)return;var backdrop=modal.querySelector('.dnt-sm-backdrop');var closeBtn=modal.querySelector('.dnt-sm-close');var avatarEl=document.getElementById('dntSmAvatar');var nameEl=document.getElementById('dntSmName');var desigEl=document.getElementById('dntSmDesig');var listEl=document.getElementById('dntSmList');var labels={id:" . wp_json_encode( $lbl_id ) . ",subject:" . wp_json_encode( $lbl_subject ) . ",education:" . wp_json_encode( $lbl_education ) . ",joining:" . wp_json_encode( $lbl_joining ) . ",phone:" . wp_json_encode( $lbl_phone ) . ",email:" . wp_json_encode( $lbl_email ) . ",address:" . wp_json_encode( $lbl_address ) . "};function openModal(btn){var name=btn.getAttribute('data-name')||'';var desig=btn.getAttribute('data-designation')||'';var photo=btn.getAttribute('data-photo')||'';var fields=[{k:'id',v:btn.getAttribute('data-staff-id')||''},{k:'subject',v:btn.getAttribute('data-subject')||''},{k:'education',v:btn.getAttribute('data-education')||''},{k:'joining',v:btn.getAttribute('data-joining')||''},{k:'phone',v:btn.getAttribute('data-phone')||''},{k:'email',v:btn.getAttribute('data-email')||''},{k:'address',v:btn.getAttribute('data-address')||''}];nameEl.textContent=name;desigEl.textContent=desig;if(photo){avatarEl.src=photo;avatarEl.style.display='block';}else{avatarEl.removeAttribute('src');avatarEl.style.display='none';}listEl.innerHTML='';fields.forEach(function(item){if(item.v){var li=document.createElement('li');li.innerHTML='<strong>'+labels[item.k]+':</strong> ';li.appendChild(document.createTextNode(item.v));listEl.appendChild(li);}});modal.classList.add('is-open');modal.setAttribute('aria-hidden','false');}function closeModal(){modal.classList.remove('is-open');modal.setAttribute('aria-hidden','true');}document.querySelectorAll('.dnt-open-staff-modal').forEach(function(btn){btn.addEventListener('click',function(e){e.preventDefault();openModal(this);});});if(closeBtn)closeBtn.addEventListener('click',closeModal);if(backdrop)backdrop.addEventListener('click',closeModal);document.addEventListener('keydown',function(e){if(e.key==='Escape'&&modal.classList.contains('is-open'))closeModal();});});";
+wp_add_inline_script( 'devnahian-main', $directory_inline_js );
 
 get_header();
 
@@ -99,7 +252,7 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 					</p>
 				<?php endif; ?>
 
-				<?php if ( '' !== $directory_data['staff_type'] ) : ?>
+				<?php if ( '' !== $raw_type ) : ?>
 					<div class="dnt-teacher-grid dnt-grid-3">
 						<?php
 						if ( ! empty( $staff_members ) ) :
@@ -114,6 +267,10 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 								} elseif ( $has_en_name ) {
 									$display_name = $member->full_name;
 								}
+
+								$joining_str = ( ! empty( $member->joining_date ) && '1970-01-01' !== $member->joining_date )
+									? date_i18n( 'd M, Y', strtotime( (string) $member->joining_date ) )
+									: '';
 								?>
 								<div class="dnt-teacher-card">
 									<div class="dnt-teacher-img">
@@ -162,6 +319,21 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 											</a>
 										<?php endif; ?>
 									</div>
+
+									<button type="button"
+											class="dnt-staff-details-btn dnt-open-staff-modal"
+											data-name="<?php echo esc_attr( $display_name ); ?>"
+											data-designation="<?php echo esc_attr( (string) ( $member->designation ?? '' ) ); ?>"
+											data-photo="<?php echo esc_url( (string) ( $member->profile_image ?? '' ) ); ?>"
+											data-staff-id="<?php echo esc_attr( (string) ( $member->staff_id ?? '' ) ); ?>"
+											data-subject="<?php echo esc_attr( (string) ( $member->subject_expert ?? '' ) ); ?>"
+											data-education="<?php echo esc_attr( (string) ( $member->highest_degree ?? '' ) ); ?>"
+											data-joining="<?php echo esc_attr( $joining_str ); ?>"
+											data-phone="<?php echo esc_attr( (string) ( $member->phone ?? '' ) ); ?>"
+											data-email="<?php echo esc_attr( (string) ( $member->email ?? '' ) ); ?>"
+											data-address="<?php echo esc_attr( (string) ( $member->address ?? '' ) ); ?>">
+										<?php echo esc_html( $view_details_label ); ?>
+									</button>
 								</div>
 								<?php
 							endforeach;
@@ -178,5 +350,26 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 
 		</div>
 	</section>
+
+	<!-- Staff Details Modal -->
+	<div id="dntStaffDetailModal" class="dnt-sm-modal" aria-hidden="true">
+		<div class="dnt-sm-backdrop"></div>
+		<div class="dnt-sm-dialog" role="dialog" aria-modal="true" aria-labelledby="dntSmName">
+			<div class="dnt-sm-header">
+				<h3><?php echo esc_html( $lbl_profile_title ); ?></h3>
+				<button type="button" class="dnt-sm-close" aria-label="<?php echo esc_attr( $lbl_close ); ?>">&times;</button>
+			</div>
+			<div class="dnt-sm-body">
+				<div class="dnt-sm-top">
+					<img id="dntSmAvatar" src="" alt="" class="dnt-sm-avatar" style="display:none;">
+					<div>
+						<h4 id="dntSmName" class="dnt-sm-name"></h4>
+						<p id="dntSmDesig" class="dnt-sm-sub"></p>
+					</div>
+				</div>
+				<ul id="dntSmList" class="dnt-sm-list"></ul>
+			</div>
+		</div>
+	</div>
 
 <?php get_footer(); ?>
