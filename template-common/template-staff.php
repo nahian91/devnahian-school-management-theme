@@ -55,24 +55,35 @@ $staff_members = array();
 $raw_type      = isset( $directory_data['staff_type'] ) ? trim( (string) $directory_data['staff_type'] ) : '';
 $norm_type     = strtolower( preg_replace( '/[\s_-]+/', ' ', $raw_type ) );
 
-if ( $staff_table_exists && '' !== $raw_type ) {
+// Also inspect page slug & title as fallback context when metabox value is generic (e.g. 'teacher' or 'teachers').
+$page_slug  = $directory_id ? strtolower( (string) get_post_field( 'post_name', $directory_id ) ) : '';
+$page_title = $directory_id ? strtolower( (string) get_the_title( $directory_id ) ) : '';
+$page_hint  = $page_slug . ' ' . $page_title . ' ' . strtolower( (string) $active_heading );
+
+$is_generic_teacher = in_array( $norm_type, array( 'teacher', 'teachers' ), true );
+$is_school_query    = ( false !== strpos( $norm_type, 'school' ) )
+	|| ( $is_generic_teacher && ( false !== strpos( $page_hint, 'school' ) || false !== strpos( $page_hint, 'স্কুল' ) || false !== strpos( $page_hint, 'বিদ্যালয়' ) ) );
+$is_college_query   = ( false !== strpos( $norm_type, 'college' ) || false !== strpos( $norm_type, 'lecturer' ) )
+	|| ( $is_generic_teacher && ( false !== strpos( $page_hint, 'college' ) || false !== strpos( $page_hint, 'কলেজ' ) ) );
+
+if ( $staff_table_exists && ( '' !== $raw_type || '' !== $page_slug ) ) {
 	if ( 'all' === $norm_type ) {
 		$staff_members = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM `{$table_staff}` WHERE status = %s ORDER BY order_number ASC, id ASC",
-				'Active'
+				"SELECT * FROM `{$table_staff}` WHERE LOWER(TRIM(status)) = %s ORDER BY order_number ASC, id ASC",
+				'active'
 			)
 		);
-	} elseif ( in_array( $norm_type, array( 'school teacher', 'school teachers', 'school' ), true ) || 0 === strpos( $norm_type, 'school' ) ) {
+	} elseif ( $is_school_query ) {
 		$staff_members = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM `{$table_staff}`
-				 WHERE status = %s
+				 WHERE LOWER(TRIM(status)) = %s
 				   AND (
-					   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s, %s)
+					   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s, %s, %s)
 					   OR LOWER(staff_type) LIKE %s
 					   OR (
-						   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') = %s
+						   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s)
 						   AND (
 							   LOWER(designation) LIKE %s
 							   OR LOWER(designation) LIKE %s
@@ -81,58 +92,75 @@ if ( $staff_table_exists && '' !== $raw_type ) {
 					   )
 				   )
 				 ORDER BY order_number ASC, id ASC",
-				'Active',
+				'active',
 				'school teacher',
 				'school teachers',
 				'school',
+				'teacher school',
 				'%school%',
 				'teacher',
+				'teachers',
 				'%school%',
 				'%assistant teacher%',
 				'%school%'
 			)
 		);
-	} elseif ( in_array( $norm_type, array( 'college teacher', 'college teachers', 'college', 'lecturer' ), true ) || 0 === strpos( $norm_type, 'college' ) ) {
+	} elseif ( $is_college_query ) {
 		$staff_members = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM `{$table_staff}`
-				 WHERE status = %s
+				 WHERE LOWER(TRIM(status)) = %s
 				   AND (
-					   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s, %s, %s)
+					   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s, %s, %s, %s)
 					   OR LOWER(staff_type) LIKE %s
 					   OR (
-						   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') = %s
+						   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') IN (%s, %s)
 						   AND (
 							   LOWER(designation) LIKE %s
+							   OR LOWER(designation) LIKE %s
 							   OR LOWER(designation) LIKE %s
 							   OR LOWER(subject_expert) LIKE %s
 						   )
 					   )
 				   )
 				 ORDER BY order_number ASC, id ASC",
-				'Active',
+				'active',
 				'college teacher',
 				'college teachers',
 				'college',
 				'lecturer',
+				'teacher college',
 				'%college%',
 				'teacher',
+				'teachers',
 				'%college%',
 				'%lecturer%',
+				'%professor%',
 				'%college%'
 			)
 		);
-	} else {
+	} elseif ( $is_generic_teacher ) {
 		$staff_members = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT * FROM `{$table_staff}`
-				 WHERE status = %s
+				 WHERE LOWER(TRIM(status)) = %s
+				   AND LOWER(staff_type) LIKE %s
+				 ORDER BY order_number ASC, id ASC",
+				'active',
+				'%teacher%'
+			)
+		);
+	} elseif ( '' !== $norm_type ) {
+		$staff_members = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table_staff}`
+				 WHERE LOWER(TRIM(status)) = %s
 				   AND (
 					   REPLACE(REPLACE(LOWER(TRIM(staff_type)), '_', ' '), '-', ' ') = %s
 					   OR LOWER(staff_type) LIKE %s
 				   )
 				 ORDER BY order_number ASC, id ASC",
-				'Active',
+				'active',
 				$norm_type,
 				'%' . $wpdb->esc_like( $norm_type ) . '%'
 			)
@@ -221,7 +249,7 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 					</p>
 				<?php endif; ?>
 
-				<?php if ( '' !== $raw_type ) : ?>
+				<?php if ( '' !== $raw_type || ! empty( $staff_members ) ) : ?>
 					<div class="dnt-teacher-grid dnt-grid-3">
 						<?php
 						if ( ! empty( $staff_members ) ) :
