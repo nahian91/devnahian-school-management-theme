@@ -10,43 +10,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-if ( ! function_exists( 'devnahian_widgets_init' ) ) {
-	/**
-	 * Register main sidebar widget area.
-	 */
-	function devnahian_widgets_init() {
-		register_sidebar(
-			array(
-				'name'          => esc_html__( 'Main Sidebar', 'devnahian-school-website' ),
-				'id'            => 'dnt-main-sidebar',
-				'description'   => esc_html__( 'Add widgets here to appear in the page sidebar.', 'devnahian-school-website' ),
-				'before_widget' => '<div id="%1$s" class="dnt-widget %2$s">',
-				'after_widget'  => '</div>',
-				'before_title'  => '<div class="dnt-widget-header">',
-				'after_title'   => '</div>',
-			)
-		);
-	}
-	add_action( 'widgets_init', 'devnahian_widgets_init' );
-}
-
 if ( ! function_exists( 'devnahian_get_sidebar_bilingual_val' ) ) {
 	/**
-	 * Pick value based on active locale (Bangla primary, English secondary).
+	 * Pick value based on active language (Bangla primary, English secondary).
 	 *
 	 * @param string $bn_val Bangla value.
 	 * @param string $en_val English value.
 	 * @return string
 	 */
 	function devnahian_get_sidebar_bilingual_val( $bn_val, $en_val ) {
-		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
-		if ( 0 === strpos( strtolower( (string) $locale ), 'en' ) && '' !== $en_val ) {
+		if ( function_exists( 'devnahian_t' ) ) {
+			return devnahian_t( $bn_val, $en_val );
+		}
+		$is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: ( 0 === strpos( strtolower( (string) ( function_exists( 'determine_locale' ) ? determine_locale() : get_locale() ) ), 'en' ) );
+
+		if ( $is_en && '' !== $en_val ) {
 			return $en_val;
 		}
-		if ( '' !== $bn_val ) {
-			return $bn_val;
-		}
-		return $en_val;
+		return '' !== $bn_val ? $bn_val : $en_val;
 	}
 }
 
@@ -56,6 +39,9 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 	 */
 	class DNT_Sidebar_Menu_Widget extends WP_Widget {
 
+		/**
+		 * Constructor.
+		 */
 		public function __construct() {
 			parent::__construct(
 				'dnt_sidebar_menu_widget',
@@ -66,18 +52,26 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 			);
 		}
 
+		/**
+		 * Front-end display of widget.
+		 *
+		 * @param array<string, mixed> $args     Widget arguments.
+		 * @param array<string, mixed> $instance Saved values from database.
+		 */
 		public function widget( $args, $instance ) {
 			$title_bn    = isset( $instance['title_bn'] ) ? (string) $instance['title_bn'] : '';
 			$title_en    = isset( $instance['title_en'] ) ? (string) $instance['title_en'] : '';
 			$nav_menu_bn = isset( $instance['nav_menu_bn'] ) ? absint( $instance['nav_menu_bn'] ) : 0;
 			$nav_menu_en = isset( $instance['nav_menu_en'] ) ? absint( $instance['nav_menu_en'] ) : 0;
-			$header_icon = ! empty( $instance['header_icon'] ) ? $instance['header_icon'] : 'menu';
-			$item_icon   = ! empty( $instance['item_icon'] ) ? $instance['item_icon'] : 'arrow';
+			$header_icon = ! empty( $instance['header_icon'] ) ? (string) $instance['header_icon'] : 'menu';
+			$item_icon   = ! empty( $instance['item_icon'] ) ? (string) $instance['item_icon'] : 'arrow';
 
 			$title = devnahian_get_sidebar_bilingual_val( $title_bn, $title_en );
 
-			$locale      = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
-			$is_en       = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) );
+			$is_en = function_exists( 'devnahian_get_current_lang' )
+				? ( 'en' === devnahian_get_current_lang() )
+				: ( 0 === strpos( strtolower( (string) ( function_exists( 'determine_locale' ) ? determine_locale() : get_locale() ) ), 'en' ) );
+
 			$nav_menu_id = ( $is_en && $nav_menu_en > 0 ) ? $nav_menu_en : ( $nav_menu_bn > 0 ? $nav_menu_bn : $nav_menu_en );
 
 			echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -85,11 +79,11 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 			if ( '' !== $title ) {
 				echo '<div class="dnt-widget-header">';
 				echo $this->get_header_svg( $header_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-				echo esc_html( apply_filters( 'widget_title', $title, $instance, $this->id_base ) );
+				echo '<span>' . esc_html( apply_filters( 'widget_title', $title, $instance, $this->id_base ) ) . '</span>';
 				echo '</div>';
 			}
 
-			if ( $nav_menu_id ) {
+			if ( $nav_menu_id > 0 ) {
 				$menu_items = wp_get_nav_menu_items( $nav_menu_id );
 				if ( ! empty( $menu_items ) && ! is_wp_error( $menu_items ) ) {
 					echo '<ul class="dnt-widget-menu">';
@@ -104,7 +98,7 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 						echo '<li>';
 						echo '<a href="' . esc_url( $item->url ) . '"' . $target . $rel . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 						echo $this->get_item_svg( $item_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-						echo esc_html( $item_title );
+						echo '<span>' . esc_html( wp_strip_all_tags( (string) $item_title ) ) . '</span>';
 						echo '</a>';
 						echo '</li>';
 					}
@@ -115,13 +109,18 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 			echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 
+		/**
+		 * Back-end widget form.
+		 *
+		 * @param array<string, mixed> $instance Previously saved values from database.
+		 */
 		public function form( $instance ) {
-			$title_bn    = isset( $instance['title_bn'] ) ? $instance['title_bn'] : '';
-			$title_en    = isset( $instance['title_en'] ) ? $instance['title_en'] : '';
+			$title_bn    = isset( $instance['title_bn'] ) ? (string) $instance['title_bn'] : '';
+			$title_en    = isset( $instance['title_en'] ) ? (string) $instance['title_en'] : '';
 			$nav_menu_bn = isset( $instance['nav_menu_bn'] ) ? absint( $instance['nav_menu_bn'] ) : 0;
 			$nav_menu_en = isset( $instance['nav_menu_en'] ) ? absint( $instance['nav_menu_en'] ) : 0;
-			$header_icon = isset( $instance['header_icon'] ) ? $instance['header_icon'] : 'menu';
-			$item_icon   = isset( $instance['item_icon'] ) ? $instance['item_icon'] : 'arrow';
+			$header_icon = isset( $instance['header_icon'] ) ? (string) $instance['header_icon'] : 'menu';
+			$item_icon   = isset( $instance['item_icon'] ) ? (string) $instance['item_icon'] : 'arrow';
 			$menus       = wp_get_nav_menus();
 			?>
 			<p>
@@ -173,35 +172,61 @@ if ( ! class_exists( 'DNT_Sidebar_Menu_Widget' ) ) {
 			<?php
 		}
 
+		/**
+		 * Sanitize widget form values as they are saved.
+		 *
+		 * @param array<string, mixed> $new_instance Values just sent to be saved.
+		 * @param array<string, mixed> $old_instance Previously saved values from database.
+		 * @return array<string, mixed>
+		 */
 		public function update( $new_instance, $old_instance ) {
+			$allowed_header_icons = array( 'menu', 'academic', 'link' );
+			$allowed_item_icons   = array( 'arrow', 'globe', 'doc' );
+
+			$raw_header_icon = isset( $new_instance['header_icon'] ) ? sanitize_key( $new_instance['header_icon'] ) : 'menu';
+			$raw_item_icon   = isset( $new_instance['item_icon'] ) ? sanitize_key( $new_instance['item_icon'] ) : 'arrow';
+
 			$instance                = array();
 			$instance['title_bn']    = isset( $new_instance['title_bn'] ) ? sanitize_text_field( $new_instance['title_bn'] ) : '';
 			$instance['title_en']    = isset( $new_instance['title_en'] ) ? sanitize_text_field( $new_instance['title_en'] ) : '';
 			$instance['nav_menu_bn'] = isset( $new_instance['nav_menu_bn'] ) ? absint( $new_instance['nav_menu_bn'] ) : 0;
 			$instance['nav_menu_en'] = isset( $new_instance['nav_menu_en'] ) ? absint( $new_instance['nav_menu_en'] ) : 0;
-			$instance['header_icon'] = isset( $new_instance['header_icon'] ) ? sanitize_key( $new_instance['header_icon'] ) : 'menu';
-			$instance['item_icon']   = isset( $new_instance['item_icon'] ) ? sanitize_key( $new_instance['item_icon'] ) : 'arrow';
+			$instance['header_icon'] = in_array( $raw_header_icon, $allowed_header_icons, true ) ? $raw_header_icon : 'menu';
+			$instance['item_icon']   = in_array( $raw_item_icon, $allowed_item_icons, true ) ? $raw_item_icon : 'arrow';
+
 			return $instance;
 		}
 
+		/**
+		 * Get header icon SVG markup.
+		 *
+		 * @param string $type Icon key.
+		 * @return string
+		 */
 		private function get_header_svg( $type ) {
 			if ( 'academic' === $type ) {
-				return '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 8px; fill: white;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l-7 7v11c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9l-7-7zM7 19v-1h10v1H7zm14.53-6.46l-6.02-8.59c-.43-.61-1.12-.95-1.85-.95h-3.32c-.73 0-1.42.34-1.85.95l-6.02 8.59c-.48.69-.5 1.6-.05 2.31.45.71 1.23 1.15 2.07 1.15h15.02c.84 0 1.62-.44 2.07-1.15.45-.71.43-1.62-.05-2.31zM12 5.5l5.25 7.5H6.75L12 5.5z"/></svg>';
+				return '<svg class="dnt-svg-icon dnt-icon-sm dnt-widget-header-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l-7 7v11c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V9l-7-7zM7 19v-1h10v1H7zm14.53-6.46l-6.02-8.59c-.43-.61-1.12-.95-1.85-.95h-3.32c-.73 0-1.42.34-1.85.95l-6.02 8.59c-.48.69-.5 1.6-.05 2.31.45.71 1.23 1.15 2.07 1.15h15.02c.84 0 1.62-.44 2.07-1.15.45-.71.43-1.62-.05-2.31zM12 5.5l5.25 7.5H6.75L12 5.5z"/></svg>';
 			}
 			if ( 'link' === $type ) {
-				return '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 8px; fill: white;" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>';
+				return '<svg class="dnt-svg-icon dnt-icon-sm dnt-widget-header-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>';
 			}
-			return '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 8px; fill: white;" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
+			return '<svg class="dnt-svg-icon dnt-icon-sm dnt-widget-header-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/></svg>';
 		}
 
+		/**
+		 * Get menu item icon SVG markup.
+		 *
+		 * @param string $type Icon key.
+		 * @return string
+		 */
 		private function get_item_svg( $type ) {
 			if ( 'globe' === $type ) {
-				return '<svg class="dnt-svg-icon dnt-icon-xs" style="margin-right: 8px; fill: currentColor;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>';
+				return '<svg class="dnt-svg-icon dnt-icon-xs dnt-widget-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>';
 			}
 			if ( 'doc' === $type ) {
-				return '<svg class="dnt-svg-icon dnt-icon-xs" style="margin-right: 8px; fill: currentColor;" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
+				return '<svg class="dnt-svg-icon dnt-icon-xs dnt-widget-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>';
 			}
-			return '<svg class="dnt-svg-icon dnt-icon-xs" style="margin-right: 8px; fill: currentColor;" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
+			return '<svg class="dnt-svg-icon dnt-icon-xs dnt-widget-item-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>';
 		}
 	}
 }
@@ -212,6 +237,9 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 	 */
 	class DNT_Emergency_Contact_Widget extends WP_Widget {
 
+		/**
+		 * Constructor.
+		 */
 		public function __construct() {
 			parent::__construct(
 				'dnt_emergency_contact_widget',
@@ -222,6 +250,12 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 			);
 		}
 
+		/**
+		 * Front-end display of widget.
+		 *
+		 * @param array<string, mixed> $args     Widget arguments.
+		 * @param array<string, mixed> $instance Saved values from database.
+		 */
 		public function widget( $args, $instance ) {
 			$title_bn   = isset( $instance['title_bn'] ) ? (string) $instance['title_bn'] : '';
 			$title_en   = isset( $instance['title_en'] ) ? (string) $instance['title_en'] : '';
@@ -239,30 +273,28 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 			echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 
 			if ( '' !== $title ) {
-				echo '<div class="dnt-widget-header" style="background: var(--dnt-color-secondary, #d32f2f);">';
-				echo '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 8px; fill: white;" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.42V19c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h2.58c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2c2.83 2.83 5.14 5.16 6.59 6.59l2.2-2.2c.28-.28.67-.36 1.02-.25.12.04.24.08.36.11.45.16.89.26 1.34.31.35.04.66.3.74.65l.65 2.82c.08.35-.11.72-.45.86z"/></svg>';
-				echo esc_html( apply_filters( 'widget_title', $title, $instance, $this->id_base ) );
+				echo '<div class="dnt-widget-header dnt-widget-header-accent">';
+				echo '<svg class="dnt-svg-icon dnt-icon-sm dnt-widget-header-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16.42V19c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h2.58c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2c2.83 2.83 5.14 5.16 6.59 6.59l2.2-2.2c.28-.28.67-.36 1.02-.25.12.04.24.08.36.11.45.16.89.26 1.34.31.35.04.66.3.74.65l.65 2.82c.08.35-.11.72-.45.86z"/></svg>';
+				echo '<span>' . esc_html( apply_filters( 'widget_title', $title, $instance, $this->id_base ) ) . '</span>';
 				echo '</div>';
 			}
 
 			if ( '' !== $address || '' !== $phone || '' !== $email ) {
-				echo '<div class="dnt-info-box" style="padding: 15px;">';
+				echo '<div class="dnt-info-box dnt-emergency-box">';
 
 				if ( '' !== $address ) {
-					$margin = ( '' !== $phone || '' !== $email ) ? '12px' : '0';
-					echo '<p style="margin-bottom: ' . esc_attr( $margin ) . '; display: flex; align-items: center;">';
-					echo '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 10px; fill: var(--dnt-color-primary, #006a4e); flex-shrink: 0;" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>';
-					echo esc_html( $address );
+					echo '<p class="dnt-emergency-row">';
+					echo '<svg class="dnt-svg-icon dnt-icon-sm dnt-emergency-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>';
+					echo '<span>' . wp_kses_post( nl2br( esc_html( $address ) ) ) . '</span>';
 					echo '</p>';
 				}
 
 				if ( '' !== $phone ) {
-					$margin  = ( '' !== $email ) ? '12px' : '0';
 					$tel_num = '' !== $phone_raw ? preg_replace( '/[^0-9+]/', '', $phone_raw ) : preg_replace( '/[^0-9+]/', '', $phone );
-					echo '<p style="margin-bottom: ' . esc_attr( $margin ) . '; display: flex; align-items: center;">';
-					echo '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 10px; fill: var(--dnt-color-primary, #006a4e); flex-shrink: 0;" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-1-.99H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.49c0-.55-.45-.99-1-.99z"/></svg>';
+					echo '<p class="dnt-emergency-row">';
+					echo '<svg class="dnt-svg-icon dnt-icon-sm dnt-emergency-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.01 15.38c-1.23 0-2.42-.2-3.53-.56-.35-.12-.74-.03-1.01.24l-1.57 1.97c-2.83-1.35-5.48-3.9-6.89-6.83l1.95-1.66c.27-.28.35-.67.24-1.02-.37-1.11-.56-2.3-.56-3.53 0-.54-.45-.99-1-.99H4c-.55 0-1 .45-1 1 0 9.39 7.61 17 17 17 .55 0 1-.45 1-1v-3.49c0-.55-.45-.99-1-.99z"/></svg>';
 					if ( '' !== $tel_num ) {
-						echo '<a href="tel:' . esc_attr( $tel_num ) . '" style="color: inherit; text-decoration: none;">' . esc_html( $phone ) . '</a>';
+						echo '<a href="tel:' . esc_attr( $tel_num ) . '" class="dnt-emergency-link">' . esc_html( $phone ) . '</a>';
 					} else {
 						echo '<span>' . esc_html( $phone ) . '</span>';
 					}
@@ -270,9 +302,9 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 				}
 
 				if ( '' !== $email ) {
-					echo '<p style="margin-bottom: 0; display: flex; align-items: center;">';
-					echo '<svg class="dnt-svg-icon dnt-icon-sm" style="margin-right: 10px; fill: var(--dnt-color-primary, #006a4e); flex-shrink: 0;" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>';
-					echo '<a href="mailto:' . esc_attr( sanitize_email( $email ) ) . '" style="color: inherit; text-decoration: none;">' . esc_html( $email ) . '</a>';
+					echo '<p class="dnt-emergency-row">';
+					echo '<svg class="dnt-svg-icon dnt-icon-sm dnt-emergency-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>';
+					echo '<a href="mailto:' . esc_attr( sanitize_email( $email ) ) . '" class="dnt-emergency-link">' . esc_html( $email ) . '</a>';
 					echo '</p>';
 				}
 
@@ -282,15 +314,20 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 			echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 
+		/**
+		 * Back-end widget form.
+		 *
+		 * @param array<string, mixed> $instance Previously saved values from database.
+		 */
 		public function form( $instance ) {
-			$title_bn   = isset( $instance['title_bn'] ) ? $instance['title_bn'] : '';
-			$title_en   = isset( $instance['title_en'] ) ? $instance['title_en'] : '';
-			$address_bn = isset( $instance['address_bn'] ) ? $instance['address_bn'] : '';
-			$address_en = isset( $instance['address_en'] ) ? $instance['address_en'] : '';
-			$phone_bn   = isset( $instance['phone_bn'] ) ? $instance['phone_bn'] : '';
-			$phone_en   = isset( $instance['phone_en'] ) ? $instance['phone_en'] : '';
-			$phone_raw  = isset( $instance['phone_raw'] ) ? $instance['phone_raw'] : '';
-			$email      = isset( $instance['email'] ) ? $instance['email'] : '';
+			$title_bn   = isset( $instance['title_bn'] ) ? (string) $instance['title_bn'] : '';
+			$title_en   = isset( $instance['title_en'] ) ? (string) $instance['title_en'] : '';
+			$address_bn = isset( $instance['address_bn'] ) ? (string) $instance['address_bn'] : '';
+			$address_en = isset( $instance['address_en'] ) ? (string) $instance['address_en'] : '';
+			$phone_bn   = isset( $instance['phone_bn'] ) ? (string) $instance['phone_bn'] : '';
+			$phone_en   = isset( $instance['phone_en'] ) ? (string) $instance['phone_en'] : '';
+			$phone_raw  = isset( $instance['phone_raw'] ) ? (string) $instance['phone_raw'] : '';
+			$email      = isset( $instance['email'] ) ? (string) $instance['email'] : '';
 			?>
 			<p>
 				<label for="<?php echo esc_attr( $this->get_field_id( 'title_bn' ) ); ?>"><strong><?php esc_html_e( 'শিরোনাম (বাংলা - Primary):', 'devnahian-school-website' ); ?></strong></label>
@@ -317,7 +354,7 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 				<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'phone_en' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'phone_en' ) ); ?>" type="text" value="<?php echo esc_attr( $phone_en ); ?>">
 			</p>
 			<p>
-				<label for="<?php echo esc_attr( $this->get_field_id( 'phone_raw' ) ); ?>"><strong><?php esc_html_e( 'ডায়াল ফোন নম্বর (Tel Link, e.g. +8801755592295):', 'devnahian-school-website' ); ?></strong></label>
+				<label for="<?php echo esc_attr( $this->get_field_id( 'phone_raw' ) ); ?>"><strong><?php esc_html_e( 'ডায়াল ফোন নম্বর (Tel Link, e.g. +8801755592295):', 'devnahian-school-website' ); ?></strong></label>
 				<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'phone_raw' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'phone_raw' ) ); ?>" type="text" value="<?php echo esc_attr( $phone_raw ); ?>">
 			</p>
 			<p>
@@ -327,6 +364,13 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 			<?php
 		}
 
+		/**
+		 * Sanitize widget form values as they are saved.
+		 *
+		 * @param array<string, mixed> $new_instance Values just sent to be saved.
+		 * @param array<string, mixed> $old_instance Previously saved values from database.
+		 * @return array<string, mixed>
+		 */
 		public function update( $new_instance, $old_instance ) {
 			$instance               = array();
 			$instance['title_bn']   = isset( $new_instance['title_bn'] ) ? sanitize_text_field( $new_instance['title_bn'] ) : '';
@@ -342,10 +386,25 @@ if ( ! class_exists( 'DNT_Emergency_Contact_Widget' ) ) {
 	}
 }
 
-add_action(
-	'widgets_init',
-	function () {
+if ( ! function_exists( 'devnahian_widgets_init' ) ) {
+	/**
+	 * Register main sidebar widget area and custom DNT sidebar widgets.
+	 */
+	function devnahian_widgets_init() {
+		register_sidebar(
+			array(
+				'name'          => esc_html__( 'Main Sidebar', 'devnahian-school-website' ),
+				'id'            => 'dnt-main-sidebar',
+				'description'   => esc_html__( 'Add widgets here to appear in the page sidebar.', 'devnahian-school-website' ),
+				'before_widget' => '<div id="%1$s" class="dnt-widget %2$s">',
+				'after_widget'  => '</div>',
+				'before_title'  => '<div class="dnt-widget-header">',
+				'after_title'   => '</div>',
+			)
+		);
+
 		register_widget( 'DNT_Sidebar_Menu_Widget' );
 		register_widget( 'DNT_Emergency_Contact_Widget' );
 	}
-);
+	add_action( 'widgets_init', 'devnahian_widgets_init' );
+}

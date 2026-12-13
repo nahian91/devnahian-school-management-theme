@@ -10,167 +10,121 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+$exam_routine_page_id = get_queried_object_id();
+if ( ! $exam_routine_page_id ) {
+	global $post;
+	$exam_routine_page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
+}
+
+$bc_settings   = function_exists( 'devnahian_get_page_breadcrumb_settings' )
+	? devnahian_get_page_breadcrumb_settings( $exam_routine_page_id )
+	: array();
+$has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['title'] ) || ! empty( $bc_settings['label'] );
+
+global $wpdb;
+$table_exam_routine = $wpdb->prefix . 'devnahian_exam_routine';
+$table_exams        = $wpdb->prefix . 'devnahian_exams';
+$table_subjects     = $wpdb->prefix . 'devnahian_subjects';
+$table_units        = $wpdb->prefix . 'devnahian_academic_units';
+
+$routine_exists  = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_exam_routine ) ) === $table_exam_routine );
+$exams_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_exams ) ) === $table_exams );
+$subjects_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_subjects ) ) === $table_subjects );
+$units_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_units ) ) === $table_units );
+
+$exam_routine_rows = array();
+
+if ( $routine_exists ) {
+	$select_sql = 'SELECT er.id, er.exam_id, er.class_id, er.subject_id, er.shift, er.exam_date, er.start_time, er.end_time, er.room_no';
+	$join_sql   = " FROM `{$table_exam_routine}` er"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+	if ( $exams_exists ) {
+		$select_sql .= ', e.exam_name';
+		$join_sql   .= " LEFT JOIN `{$table_exams}` e ON er.exam_id = e.id"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	if ( $units_exists ) {
+		$select_sql .= ', u.class_name';
+		$join_sql   .= " LEFT JOIN `{$table_units}` u ON er.class_id = u.id"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	if ( $subjects_exists ) {
+		$select_sql .= ', s.subject_name, s.subject_code';
+		$join_sql   .= " LEFT JOIN `{$table_subjects}` s ON er.subject_id = s.id"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	$sql               = $select_sql . $join_sql . ' ORDER BY er.exam_date ASC, er.start_time ASC, er.id ASC';
+	$exam_routine_rows = $wpdb->get_results( $sql, ARRAY_A ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared
+	if ( ! is_array( $exam_routine_rows ) ) {
+		$exam_routine_rows = array();
+	}
+}
+
 get_header();
 
-$exam_routine_banner_url = esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' );
-$exam_routine_inline_css = sprintf(
-	'.dnt-exam-routine-banner{background-image:url("%1$s");background-size:cover;background-position:center;}
-	.dnt-breadcrumb-sep{opacity:0.7;}
-	.dnt-breadcrumb-current{color:#d1d5db;}
-	.dnt-routine-table tbody tr{cursor:pointer;transition:background-color 0.2s ease;}
-	.dnt-routine-table tbody tr.is-selected{background-color:#eff6ff;}
-	.dnt-routine-table tbody tr.dnt-row-highlight.is-selected{background-color:#dbeafe;}
-	.dnt-timeline-item{cursor:pointer;transition:transform 0.2s ease;}
-	.dnt-timeline-item.is-active{transform:translateX(4px);}',
-	$exam_routine_banner_url
-);
-wp_add_inline_style( 'devnahian-main-style', $exam_routine_inline_css );
-
-$exam_routine_inline_js = "document.addEventListener('DOMContentLoaded',function(){var rows=document.querySelectorAll('.dnt-routine-table tbody tr');rows.forEach(function(row){row.addEventListener('click',function(){rows.forEach(function(item){item.classList.remove('is-selected');});row.classList.add('is-selected');});});var timelineItems=document.querySelectorAll('.dnt-timeline-item');timelineItems.forEach(function(item){item.addEventListener('click',function(){timelineItems.forEach(function(el){el.classList.remove('is-active');});item.classList.add('is-active');});});});";
-wp_add_inline_script( 'devnahian-main', $exam_routine_inline_js );
+if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
+	devnahian_render_page_breadcrumb_banner( $exam_routine_page_id, '', '' );
+}
 ?>
 
-	<!-- ৪. পেজ ব্যানার ও ব্রেডক্রাম্ব -->
-	<section class="dnt-page-banner dnt-exam-routine-banner">
-		<div class="dnt-container">
-			<h1 class="dnt-page-title"><?php esc_html_e( 'পরীক্ষার সময়সূচী', 'devnahian-school-website' ); ?></h1>
-			<div class="dnt-breadcrumb">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
-					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-					</svg> <?php esc_html_e( 'প্রথম পাতা', 'devnahian-school-website' ); ?>
-				</a>
-				<span>
-					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-					</svg>
-				</span>
-				<span class="dnt-breadcrumb-current"><?php esc_html_e( 'পরীক্ষার সময়সূচী', 'devnahian-school-website' ); ?></span>
-			</div>
-		</div>
-	</section>
-
-	<!-- ৫. মেইন কন্টেন্ট সেকশন -->
+	<!-- মেইন কন্টেন্ট সেকশন -->
 	<section class="dnt-page-section">
 		<div class="dnt-container dnt-page-grid">
 
-			<!-- বাম পাশ: দৈনন্দিন কার্যাবলী কন্টেন্ট -->
+			<!-- বাম পাশ: পরীক্ষার সময়সূচী কন্টেন্ট -->
 			<main class="dnt-page-content">
-				<h2 class="dnt-section-heading"><i class="fa-solid fa-regular fa-clock" aria-hidden="true"></i> <?php esc_html_e( 'দৈনিক ক্লাসের সময়সূচী', 'devnahian-school-website' ); ?></h2>
-				<p class="dnt-intro-text">
-					<?php esc_html_e( 'গ্রীন জেমস ইন্টারন্যাশনাল স্কুল এন্ড কলেজ-এর একাডেমিক কার্যক্রম যথাযথ ও সুশৃঙ্খলভাবে পরিচালনার জন্য নির্দিষ্ট সময়সূচী অনুসরণ করা হয়। রবিবার থেকে বৃহস্পতিবার পর্যন্ত নিয়মিত ক্লাস এবং প্রয়োজনীয় বিরতিসমূহ নিম্নের ছক অনুযায়ী পরিচালিত হয়ে থাকে।', 'devnahian-school-website' ); ?>
-				</p>
-
-				<!-- রুটিন টেবিল -->
-				<div class="dnt-routine-table-wrapper">
-					<table class="dnt-routine-table">
-						<thead>
-							<tr>
-								<th><?php esc_html_e( 'কার্যক্রম / পিরিয়ড', 'devnahian-school-website' ); ?></th>
-								<th><?php esc_html_e( 'শুরুর সময়', 'devnahian-school-website' ); ?></th>
-								<th><?php esc_html_e( 'শেষের সময়', 'devnahian-school-website' ); ?></th>
-								<th><?php esc_html_e( 'স্থিতিকাল', 'devnahian-school-website' ); ?></th>
-							</tr>
-						</thead>
-						<tbody>
-							<tr>
-								<td><?php esc_html_e( 'দৈনিক সমাবেশ (Assembly)', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১০:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১০:১৫ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১৫ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '১ম পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১০:১৫ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১১:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪৫ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '২য় পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১১:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১১:৪০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '৩য় পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১১:৪০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১২:২০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '৪র্থ পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '১২:২০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০১:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr class="dnt-row-highlight">
-								<td><?php esc_html_e( 'টিফিন ও যোহরের নামাযের বিরতি', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০১:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০১:৪০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '৫ম পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০১:৪০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০২:২০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '৬ষ্ঠ পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০২:২০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০৩:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-							<tr>
-								<td><?php esc_html_e( '৭ম পিরিয়ড', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০৩:০০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '০৩:৪০ মি.', 'devnahian-school-website' ); ?></td>
-								<td><?php esc_html_e( '৪০ মিনিট', 'devnahian-school-website' ); ?></td>
-							</tr>
-						</tbody>
-					</table>
-				</div>
-
-				<h2 class="dnt-section-heading"><i class="fa-solid fa-timeline" aria-hidden="true"></i> <?php esc_html_e( 'দৈনিক ধাপসমূহের বিবরণ', 'devnahian-school-website' ); ?></h2>
-				<p class="dnt-intro-text">
-					<?php esc_html_e( 'প্রতিদিনের সাধারণ শিক্ষাক্রম এবং সহ-পাঠ্যক্রমের ধারাবাহিক ধাপসমূহ নিচে সংক্ষেপে তুলে ধরা হলো:', 'devnahian-school-website' ); ?>
-				</p>
-
-				<!-- টাইমলাইন -->
-				<div class="dnt-activity-timeline">
-					<!-- সমাবেশ -->
-					<div class="dnt-timeline-item">
-						<div class="dnt-timeline-icon"><i class="fa-solid fa-users" aria-hidden="true"></i></div>
-						<div class="dnt-timeline-content">
-							<h4><?php esc_html_e( '১. প্রাত্যহিক সমাবেশ ও শপথ গ্রহণ', 'devnahian-school-website' ); ?></h4>
-							<p><?php esc_html_e( 'সকাল ১০:০০ মিনিটে সকল শিক্ষার্থী ও শিক্ষকদের উপস্থিতিতে জাতীয় পতাকা উত্তোলন, জাতীয় সঙ্গীত পরিবেশন, কুরআন তিলাওয়াত/ধর্মগ্রন্থ পাঠ এবং শপথ বাক্য পাঠের মাধ্যমে দিন শুরু হয়।', 'devnahian-school-website' ); ?></p>
-						</div>
+				<?php if ( ! empty( $exam_routine_rows ) ) : ?>
+					<div class="dnt-routine-table-wrapper">
+						<table class="dnt-routine-table">
+							<thead>
+								<tr>
+									<?php if ( $exams_exists ) : ?>
+										<th><?php esc_html_e( 'পরীক্ষা', 'devnahian-school-website' ); ?></th>
+									<?php endif; ?>
+									<?php if ( $units_exists ) : ?>
+										<th><?php esc_html_e( 'শ্রেণি', 'devnahian-school-website' ); ?></th>
+									<?php endif; ?>
+									<?php if ( $subjects_exists ) : ?>
+										<th><?php esc_html_e( 'বিষয়', 'devnahian-school-website' ); ?></th>
+									<?php endif; ?>
+									<th><?php esc_html_e( 'তারিখ', 'devnahian-school-website' ); ?></th>
+									<th><?php esc_html_e( 'সময়', 'devnahian-school-website' ); ?></th>
+									<th><?php esc_html_e( 'শিফট / রুম', 'devnahian-school-website' ); ?></th>
+								</tr>
+							</thead>
+							<tbody>
+								<?php foreach ( $exam_routine_rows as $row ) : ?>
+									<?php
+									$time_range = trim( (string) ( $row['start_time'] ?? '' ) );
+									$end_time   = trim( (string) ( $row['end_time'] ?? '' ) );
+									if ( '' !== $end_time ) {
+										$time_range .= ( '' !== $time_range ? ' - ' : '' ) . $end_time;
+									}
+									$shift_room = trim( (string) ( $row['shift'] ?? '' ) );
+									$room_no    = trim( (string) ( $row['room_no'] ?? '' ) );
+									if ( '' !== $room_no ) {
+										$shift_room .= ( '' !== $shift_room ? ' | ' : '' ) . $room_no;
+									}
+									?>
+									<tr>
+										<?php if ( $exams_exists ) : ?>
+											<td><?php echo esc_html( (string) ( $row['exam_name'] ?? '' ) ); ?></td>
+										<?php endif; ?>
+										<?php if ( $units_exists ) : ?>
+											<td><?php echo esc_html( (string) ( $row['class_name'] ?? '' ) ); ?></td>
+										<?php endif; ?>
+										<?php if ( $subjects_exists ) : ?>
+											<td><?php echo esc_html( (string) ( $row['subject_name'] ?? '' ) ); ?></td>
+										<?php endif; ?>
+										<td><?php echo esc_html( (string) ( $row['exam_date'] ?? '' ) ); ?></td>
+										<td><?php echo esc_html( $time_range ); ?></td>
+										<td><?php echo esc_html( $shift_room ); ?></td>
+									</tr>
+								<?php endforeach; ?>
+							</tbody>
+						</table>
 					</div>
-					<!-- টিফিন ও নামায -->
-					<div class="dnt-timeline-item">
-						<div class="dnt-timeline-icon"><i class="fa-solid fa-utensils" aria-hidden="true"></i></div>
-						<div class="dnt-timeline-content">
-							<h4><?php esc_html_e( '২. মধ্যাহ্ন বিরতি ও প্রার্থনা', 'devnahian-school-website' ); ?></h4>
-							<p><?php esc_html_e( 'দুপুর ১:০০ টায় ৪র্থ পিরিয়ডের পর মধ্যাহ্নকালীন টিফিন ও যোহরের নামাযের জন্য ৪০ মিনিটের বিরতি দেওয়া হয়। শিক্ষার্থীদের শৃঙ্খলাবদ্ধভাবে বিদ্যালয়ের ক্যাফেটেরিয়া বা নির্দিষ্ট স্থানে টিফিনের ব্যবস্থা করতে হবে।', 'devnahian-school-website' ); ?></p>
-						</div>
-					</div>
-					<!-- সহ-শিক্ষা কার্যক্রম -->
-					<div class="dnt-timeline-item">
-						<div class="dnt-timeline-icon"><i class="fa-solid fa-volleyball" aria-hidden="true"></i></div>
-						<div class="dnt-timeline-content">
-							<h4><?php esc_html_e( '৩. সহ-শিক্ষা ও সৃজনশীল কার্যক্রম (বৃহস্পতিবারে বিশেষ)', 'devnahian-school-website' ); ?></h4>
-							<p><?php esc_html_e( 'প্রতি সপ্তাহের বৃহস্পতিবার শেষ দুই পিরিয়ডে খেলাধুলা, বিতর্ক প্রতিযোগিতা, স্কাউট/গার্ল গাইড কার্যক্রম এবং সাংস্কৃতিক ক্লাসের বিশেষ আয়োজন করা হয়ে থাকে।', 'devnahian-school-website' ); ?></p>
-						</div>
-					</div>
-				</div>
-
-				<!-- বিশেষ নির্দেশিকা বক্স -->
-				<div class="dnt-highlight-box">
-					<h4><i class="fa-solid fa-cloud-sun" aria-hidden="true"></i> <?php esc_html_e( 'রমজান মাসের বিশেষ সময়সূচী', 'devnahian-school-website' ); ?></h4>
-					<p>
-						<?php esc_html_e( 'পবিত্র রমজান মাসে বা সরকারের বিশেষ নির্দেশনায় ক্লাসের সাধারণ সময় পরিবর্তিত হতে পারে। যেকোনো ধরনের পরিবর্তনের ক্ষেত্রে পূর্বেই নোটিশ বোর্ডের মাধ্যমে নতুন সময়সূচী প্রকাশ করা হবে।', 'devnahian-school-website' ); ?>
-					</p>
-				</div>
+				<?php endif; ?>
 			</main>
 
 			<?php get_sidebar(); ?>

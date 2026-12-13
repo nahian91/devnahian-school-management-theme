@@ -1,9 +1,9 @@
 <?php
 /**
- * Template Name: Template Gallery.
+ * Template Name: Template Gallery
  *
  * @package Devnahian_School_Website
- * @subpackage DNT Theme
+ * @subpackage DNT_Theme
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -25,17 +25,19 @@ $is_en = function_exists( 'devnahian_get_current_lang' )
 	? ( 'en' === devnahian_get_current_lang() )
 	: ( 0 === strpos( strtolower( (string) determine_locale() ), 'en' ) );
 
-$to_bn_digits = static function ( $val ) {
+$format_num = static function ( $num ) use ( $is_en ) {
+	$str = (string) (int) $num;
+	if ( $is_en ) {
+		return $str;
+	}
+	if ( function_exists( 'devnahian_convert_to_bangla_nums' ) ) {
+		return devnahian_convert_to_bangla_nums( $str );
+	}
 	return str_replace(
 		array( '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' ),
 		array( '০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯' ),
-		(string) $val
+		$str
 	);
-};
-
-$format_num = static function ( $num ) use ( $is_en, $to_bn_digits ) {
-	$str = (string) (int) $num;
-	return $is_en ? $str : $to_bn_digits( $str );
 };
 
 $page_id = get_queried_object_id();
@@ -55,7 +57,6 @@ if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerifica
 $table_albums = esc_sql( $wpdb->prefix . 'devnahian_gallery_albums' );
 $table_photos = esc_sql( $wpdb->prefix . 'devnahian_gallery_photos' );
 
-// Safe check if custom gallery tables exist.
 $albums_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_albums ) ) === $table_albums );
 $photos_table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_photos ) ) === $table_photos );
 
@@ -64,7 +65,6 @@ if ( '' === $active_cat ) {
 	$active_cat = 'all';
 }
 
-// Use dedicated query param 'album_page' so WordPress canonical redirect never strips it on static Pages.
 $per_page   = 6;
 $album_page = isset( $_GET['album_page'] ) ? absint( wp_unslash( $_GET['album_page'] ) ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 if ( $album_page < 1 ) {
@@ -79,7 +79,7 @@ $all_categories = array();
 if ( $albums_table_exists ) {
 	$all_categories = $wpdb->get_col(
 		$wpdb->prepare(
-			"SELECT DISTINCT category FROM `{$table_albums}` WHERE LOWER(status) = %s AND category IS NOT NULL AND category != '' ORDER BY category ASC",
+			"SELECT DISTINCT category FROM `{$table_albums}` WHERE LOWER(status) = %s AND category IS NOT NULL AND category != '' ORDER BY category ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			'published'
 		)
 	);
@@ -87,7 +87,7 @@ if ( $albums_table_exists ) {
 	if ( 'all' !== $active_cat ) {
 		$total_albums = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(id) FROM `{$table_albums}` WHERE LOWER(status) = %s AND category = %s",
+				"SELECT COUNT(id) FROM `{$table_albums}` WHERE LOWER(status) = %s AND category = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'published',
 				$active_cat
 			)
@@ -95,7 +95,7 @@ if ( $albums_table_exists ) {
 	} else {
 		$total_albums = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(id) FROM `{$table_albums}` WHERE LOWER(status) = %s",
+				"SELECT COUNT(id) FROM `{$table_albums}` WHERE LOWER(status) = %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'published'
 			)
 		);
@@ -110,7 +110,7 @@ if ( $albums_table_exists ) {
 	if ( 'all' !== $active_cat ) {
 		$albums = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM `{$table_albums}` WHERE LOWER(status) = %s AND category = %s ORDER BY id DESC LIMIT %d OFFSET %d",
+				"SELECT id, title, category, cover_image FROM `{$table_albums}` WHERE LOWER(status) = %s AND category = %s ORDER BY id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'published',
 				$active_cat,
 				$per_page,
@@ -120,7 +120,7 @@ if ( $albums_table_exists ) {
 	} else {
 		$albums = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT * FROM `{$table_albums}` WHERE LOWER(status) = %s ORDER BY id DESC LIMIT %d OFFSET %d",
+				"SELECT id, title, category, cover_image FROM `{$table_albums}` WHERE LOWER(status) = %s ORDER BY id DESC LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'published',
 				$per_page,
 				$offset
@@ -150,7 +150,7 @@ if ( $photos_table_exists && ! empty( $albums ) ) {
 				if ( ! empty( $pr->image_url ) ) {
 					$photos_by_album[ $aid ][] = array(
 						'url'     => esc_url_raw( $pr->image_url ),
-						'caption' => isset( $pr->caption ) ? (string) $pr->caption : '',
+						'caption' => isset( $pr->caption ) ? sanitize_text_field( (string) $pr->caption ) : '',
 					);
 				}
 			}
@@ -158,41 +158,8 @@ if ( $photos_table_exists && ! empty( $albums ) ) {
 	}
 }
 
-$gallery_inline_css = '
-	.dnt-gallery-main{width:100%;}
-	.dnt-icon-heading{vertical-align:middle;margin-right:8px;}
-	.dnt-open-album{cursor:pointer;}
-	.dnt-gallery-no-img{width:100%;height:100%;min-height:200px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;color:#94a3b8;}
-	.dnt-gallery-empty{text-align:center;color:#64748b;padding:40px 0;}
-	.dnt-filter-btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;}
-	.dnt-gallery-pagination{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:32px;padding-top:16px;}
-	.dnt-page-link,.dnt-page-current{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 13px;border-radius:8px;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap;border:1px solid #cbd5e1;background:#ffffff;color:#1e293b;transition:all 0.2s ease;}
-	.dnt-page-link:hover,.dnt-page-link:focus{background:#f0fdf4;border-color:#006a4e;color:#006a4e;}
-	.dnt-page-current{background:#006a4e;border-color:#006a4e;color:#ffffff;}
-	.dnt-page-dots{padding:0 6px;color:#64748b;font-weight:600;}
-	#dntAlbumModal.dnt-popup-modal{display:none !important;visibility:hidden;pointer-events:none;position:fixed;inset:0;width:100vw;height:100vh;z-index:9999999;align-items:center;justify-content:center;}
-	#dntAlbumModal.dnt-popup-modal.is-visible{display:flex !important;visibility:visible;pointer-events:auto;}
-	#dntAlbumModal .dnt-popup-backdrop{position:absolute;inset:0;width:100%;height:100%;background:rgba(0,0,0,0.88);backdrop-filter:blur(5px);}
-	#dntAlbumModal .dnt-popup-dialog{position:relative;z-index:10;width:90%;max-width:850px;background:#0f172a;border-radius:12px;padding:24px;box-shadow:0 25px 50px -12px rgba(0,0,0,0.7);color:#ffffff;text-align:center;}
-	#dntAlbumModal .dnt-popup-close{position:absolute;top:12px;right:18px;background:transparent;border:none;color:#ffffff;font-size:36px;cursor:pointer;line-height:1;transition:color 0.2s ease;}
-	#dntAlbumModal .dnt-popup-close:hover{color:#10b981;}
-	#dntAlbumModal .dnt-popup-title{font-size:1.25rem;margin:0 0 20px 0;color:#f8fafc;padding-right:40px;font-weight:600;}
-	#dntAlbumModal .dnt-popup-slider{position:relative;display:flex;align-items:center;justify-content:center;min-height:300px;max-height:65vh;}
-	#dntAlbumModal .dnt-slide-viewport{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-	#dntAlbumModal .dnt-slide-viewport img{max-width:100%;max-height:58vh;object-fit:contain;border-radius:8px;box-shadow:0 10px 15px -3px rgba(0,0,0,0.3);}
-	#dntAlbumModal .dnt-slide-caption{margin-top:10px;font-size:0.9rem;color:#cbd5e1;}
-	#dntAlbumModal .dnt-slide-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(15,23,42,0.75);color:#ffffff;border:1px solid rgba(255,255,255,0.2);font-size:22px;width:44px;height:44px;cursor:pointer;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background-color 0.2s ease,border-color 0.2s ease;z-index:15;}
-	#dntAlbumModal .dnt-slide-nav:hover{background:#006a4e;border-color:#006a4e;}
-	#dntAlbumModal .dnt-prev-btn{left:8px;}
-	#dntAlbumModal .dnt-next-btn{right:8px;}
-	#dntAlbumModal .dnt-slide-counter{margin-top:12px;font-size:0.95rem;color:#94a3b8;font-weight:500;}
-';
-wp_add_inline_style( 'devnahian-main-style', $gallery_inline_css );
-
-$empty_album_alert_js = esc_js( $t( 'এই অ্যালবামে কোনো ছবি পাওয়া যায়নি।', 'No photos found in this album.' ) );
-$is_en_js             = $is_en ? 'true' : 'false';
-$gallery_inline_js    = "document.addEventListener('DOMContentLoaded',function(){var isEn=" . $is_en_js . ";function toBnDigits(str){return String(str).replace(/[0-9]/g,function(d){return '০১২৩৪৫৬৭৮৯'[d];});}function fmtNum(n){return isEn?String(n):toBnDigits(n);}var modal=document.getElementById('dntAlbumModal');var backdrop=modal?modal.querySelector('.dnt-popup-backdrop'):null;var closeBtn=document.getElementById('dntPopupClose');var titleEl=document.getElementById('dntPopupTitle');var imgEl=document.getElementById('dntPopupImg');var captionEl=document.getElementById('dntSlideCaption');var counterEl=document.getElementById('dntSlideCounter');var prevBtn=document.getElementById('dntSlidePrev');var nextBtn=document.getElementById('dntSlideNext');var albumPhotos=[];var currentIdx=0;function renderSlide(){if(albumPhotos.length>0){var item=albumPhotos[currentIdx];var url=(typeof item==='string')?item:(item.url||'');var cap=(typeof item==='object'&&item.caption)?item.caption:'';imgEl.src=url;if(captionEl){captionEl.textContent=cap;captionEl.style.display=cap?'block':'none';}if(counterEl){counterEl.textContent=fmtNum(currentIdx+1)+' / '+fmtNum(albumPhotos.length);}}}document.querySelectorAll('.dnt-open-album').forEach(function(elem){elem.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();var albumTitle=this.getAttribute('data-title')||'';var photosAttr=this.getAttribute('data-photos')||'[]';try{albumPhotos=JSON.parse(photosAttr);}catch(err){albumPhotos=[];}if(!Array.isArray(albumPhotos)||albumPhotos.length===0){alert('" . $empty_album_alert_js . "');return;}currentIdx=0;titleEl.textContent=albumTitle;renderSlide();if(modal){modal.classList.add('is-visible');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';}});});function hideModal(){if(!modal){return;}modal.classList.remove('is-visible');modal.setAttribute('aria-hidden','true');imgEl.src='';if(captionEl){captionEl.textContent='';captionEl.style.display='none';}document.body.style.overflow='';}if(closeBtn){closeBtn.addEventListener('click',hideModal);}if(backdrop){backdrop.addEventListener('click',hideModal);}if(prevBtn){prevBtn.addEventListener('click',function(e){e.stopPropagation();if(albumPhotos.length>0){currentIdx=(currentIdx-1+albumPhotos.length)%albumPhotos.length;renderSlide();}});}if(nextBtn){nextBtn.addEventListener('click',function(e){e.stopPropagation();if(albumPhotos.length>0){currentIdx=(currentIdx+1)%albumPhotos.length;renderSlide();}});}document.addEventListener('keydown',function(e){if(!modal||!modal.classList.contains('is-visible')){return;}if(e.key==='Escape'){hideModal();}if(e.key==='ArrowLeft'&&prevBtn){prevBtn.click();}if(e.key==='ArrowRight'&&nextBtn){nextBtn.click();}});});";
-wp_add_inline_script( 'devnahian-main', $gallery_inline_js );
+$empty_album_alert = $t( 'এই অ্যালবামে কোনো ছবি পাওয়া যায়নি।', 'No photos found in this album.' );
+$blank_img_src     = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 // Dynamic Page Breadcrumb Banner from School Settings -> Pages.
 if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
@@ -212,7 +179,7 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 				</h2>
 
 				<?php if ( ! empty( $all_categories ) ) : ?>
-					<!-- Category Filters (Server-side so Pagination works per category) -->
+					<!-- Category Filters -->
 					<div class="dnt-gallery-filter">
 						<?php $all_url = remove_query_arg( array( 'album_cat', 'album_page' ), $base_page_url ); ?>
 						<a href="<?php echo esc_url( $all_url ); ?>"
@@ -264,7 +231,7 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 									 data-photos="<?php echo esc_attr( $json_photos ); ?>">
 
 									<?php if ( '' !== $cover_image ) : ?>
-										<img src="<?php echo esc_url( $cover_image ); ?>" alt="<?php echo esc_attr( $album->title ); ?>">
+										<img src="<?php echo esc_url( $cover_image ); ?>" alt="<?php echo esc_attr( $album->title ); ?>" loading="lazy" decoding="async">
 									<?php else : ?>
 										<div class="dnt-gallery-no-img">
 											<svg viewBox="0 0 24 24" width="42" height="42" fill="currentColor" aria-hidden="true">
@@ -347,7 +314,14 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 	</section>
 
 	<!-- Popup Lightbox Modal Structure -->
-	<div id="dntAlbumModal" class="dnt-popup-modal" aria-hidden="true">
+	<div id="dntAlbumModal"
+		 class="dnt-popup-modal"
+		 role="dialog"
+		 aria-modal="true"
+		 aria-labelledby="dntPopupTitle"
+		 aria-hidden="true"
+		 data-is-en="<?php echo $is_en ? 'true' : 'false'; ?>"
+		 data-empty-alert="<?php echo esc_attr( $empty_album_alert ); ?>">
 		<div class="dnt-popup-backdrop"></div>
 		<div class="dnt-popup-dialog">
 			<button type="button" class="dnt-popup-close" id="dntPopupClose" aria-label="<?php echo esc_attr( $t( 'বন্ধ করুন', 'Close' ) ); ?>">&times;</button>
@@ -356,8 +330,8 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 			<div class="dnt-popup-slider">
 				<button type="button" class="dnt-slide-nav dnt-prev-btn" id="dntSlidePrev" aria-label="<?php echo esc_attr( $t( 'পূর্ববর্তী ছবি', 'Previous Photo' ) ); ?>">&#10094;</button>
 				<div class="dnt-slide-viewport">
-					<img id="dntPopupImg" src="" alt="<?php echo esc_attr( $t( 'অ্যালবাম ছবি', 'Album Photo' ) ); ?>">
-					<p id="dntSlideCaption" class="dnt-slide-caption" style="display:none;"></p>
+					<img id="dntPopupImg" src="<?php echo esc_attr( $blank_img_src ); ?>" alt="<?php echo esc_attr( $t( 'অ্যালবাম ছবি', 'Album Photo' ) ); ?>">
+					<p id="dntSlideCaption" class="dnt-slide-caption"></p>
 				</div>
 				<button type="button" class="dnt-slide-nav dnt-next-btn" id="dntSlideNext" aria-label="<?php echo esc_attr( $t( 'পরবর্তী ছবি', 'Next Photo' ) ); ?>">&#10095;</button>
 			</div>

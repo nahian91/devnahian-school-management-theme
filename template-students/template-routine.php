@@ -33,9 +33,9 @@ if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerifica
 
 global $wpdb;
 
-$table_routine  = esc_sql( $wpdb->prefix . 'sms_routine' );
-$table_units    = esc_sql( $wpdb->prefix . 'sms_academic_units' );
-$table_subjects = esc_sql( $wpdb->prefix . 'sms_subjects' );
+$table_routine  = $wpdb->prefix . 'devnahian_routine';
+$table_units    = $wpdb->prefix . 'devnahian_academic_units';
+$table_subjects = $wpdb->prefix . 'devnahian_subjects';
 
 $routine_tables_ready = (
 	$wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_routine ) ) === $table_routine &&
@@ -43,7 +43,7 @@ $routine_tables_ready = (
 	$wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_subjects ) ) === $table_subjects
 );
 
-$all_classes       = $routine_tables_ready ? $wpdb->get_results( "SELECT id, class_name FROM `{$table_units}` ORDER BY id ASC" ) : array();
+$all_classes       = $routine_tables_ready ? $wpdb->get_results( "SELECT id, class_name FROM `{$table_units}` ORDER BY id ASC" ) : array(); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 $selected_class_id = isset( $_GET['class_filter'] ) ? sanitize_text_field( wp_unslash( $_GET['class_filter'] ) ) : 'all'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 
 $day_labels = array(
@@ -61,18 +61,18 @@ if ( $routine_tables_ready ) {
 	$sql = "SELECT r.*, u.class_name, s.subject_name
 			FROM `{$table_routine}` r
 			INNER JOIN `{$table_units}` u ON r.class_id = u.id
-			INNER JOIN `{$table_subjects}` s ON r.subject_id = s.id";
+			INNER JOIN `{$table_subjects}` s ON r.subject_id = s.id"; // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 	if ( 'all' !== $selected_class_id && '' !== $selected_class_id ) {
 		$db_routines = $wpdb->get_results(
 			$wpdb->prepare(
-				$sql . " WHERE r.class_id = %d ORDER BY FIELD(r.day_name, 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'), r.start_time ASC",
+				$sql . " WHERE r.class_id = %d ORDER BY FIELD(r.day_name, 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'), r.start_time ASC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				absint( $selected_class_id )
 			)
 		);
 	} else {
 		$db_routines = $wpdb->get_results(
-			$sql . " ORDER BY FIELD(r.day_name, 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'), r.start_time ASC"
+			$sql . " ORDER BY FIELD(r.day_name, 'Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'), r.start_time ASC" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		);
 	}
 }
@@ -85,61 +85,19 @@ if ( ! empty( $db_routines ) ) {
 	}
 }
 
-$bc_settings = function_exists( 'devnahian_get_page_breadcrumb_settings' )
+$bc_settings   = function_exists( 'devnahian_get_page_breadcrumb_settings' )
 	? devnahian_get_page_breadcrumb_settings( $page_id )
 	: array();
 $has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['title'] ) || ! empty( $bc_settings['label'] );
 
-$default_banner_title = $t( 'ক্লাস রুটিন ও সময়সূচী', 'Class Routine & Schedule' );
-$default_banner_crumb = $t( 'ক্লাস রুটিন', 'Class Routine' );
-$home_label           = $t( 'প্রথম পাতা', 'Home' );
-
-$routine_banner_url = esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' );
-$routine_inline_css = sprintf(
-	'.dnt-routine-banner{background-image:url("%1$s");background-size:cover;background-position:center;}
-	.dnt-breadcrumb-sep{opacity:0.7;}
-	.dnt-breadcrumb-current{color:var(--dnt-color-gray-300);}
-	.dnt-routine-heading-icon{margin-right:8px;vertical-align:text-bottom;}
-	.dnt-routine-box-spaced{margin-top:30px;}
-	.dnt-routine-box-heading{display:flex;align-items:center;gap:8px;}
-	@media print{.dnt-page-grid{display:block !important;}.dnt-sidebar,.dnt-no-print{display:none !important;}}',
-	$routine_banner_url
-);
-wp_add_inline_style( 'devnahian-main-style', $routine_inline_css );
-
-$routine_inline_js = "document.addEventListener('DOMContentLoaded',function(){var classSelect=document.getElementById('dnt-class-select');var filterForm=document.getElementById('dnt-routine-filter-form');if(classSelect&&filterForm){classSelect.addEventListener('change',function(){filterForm.submit();});}var printBtn=document.getElementById('dntPrintRoutineBtn');if(printBtn){printBtn.addEventListener('click',function(){window.print();});}var tabBtns=document.querySelectorAll('.dnt-tab-btn');var matrixRows=document.querySelectorAll('#dnt-routine-matrix-body tr[data-day]');function rebuildDayCells(selectedDay){var groups={};matrixRows.forEach(function(row){var d=row.getAttribute('data-day');if(selectedDay==='all-days'||d===selectedDay){row.style.display='';if(!groups[d]){groups[d]=[];}groups[d].push(row);}else{row.style.display='none';}});matrixRows.forEach(function(row){var oldCell=row.querySelector('.dnt-dynamic-day-cell');if(oldCell){oldCell.remove();}});Object.keys(groups).forEach(function(d){var rows=groups[d];if(!rows||rows.length===0){return;}var label=rows[0].getAttribute('data-day-label')||d;var td=document.createElement('td');td.className='dnt-day-name dnt-dynamic-day-cell';td.rowSpan=rows.length;var strong=document.createElement('strong');strong.textContent=label;td.appendChild(strong);rows[0].insertBefore(td,rows[0].firstChild);});}if(matrixRows.length>0){rebuildDayCells('all-days');}tabBtns.forEach(function(btn){btn.addEventListener('click',function(){tabBtns.forEach(function(b){b.classList.remove('active');});this.classList.add('active');rebuildDayCells(this.getAttribute('data-day')||'all-days');});});});";
-wp_add_inline_script( 'devnahian-main', $routine_inline_js );
-
 get_header();
 
 if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
-	devnahian_render_page_breadcrumb_banner( $page_id, $default_banner_title, $default_banner_crumb );
-} else {
-	?>
-	<!-- ৪. পেজ ব্যানার ও ব্রেডক্রাম্ব -->
-	<section class="dnt-page-banner dnt-routine-banner">
-		<div class="dnt-container">
-			<h1 class="dnt-page-title"><?php echo esc_html( $default_banner_title ); ?></h1>
-			<div class="dnt-breadcrumb">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
-					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-					</svg> <?php echo esc_html( $home_label ); ?>
-				</a>
-				<span>
-					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-					</svg>
-				</span>
-				<span class="dnt-breadcrumb-current"><?php echo esc_html( $default_banner_crumb ); ?></span>
-			</div>
-		</div>
-	</section>
-	<?php
+	devnahian_render_page_breadcrumb_banner( $page_id, '', '' );
 }
 ?>
 
-	<!-- ৫. মেইন কন্টেন্ট সেকশন -->
+	<!-- মেইন কন্টেন্ট সেকশন -->
 	<section class="dnt-page-section">
 		<div class="dnt-container dnt-page-grid">
 

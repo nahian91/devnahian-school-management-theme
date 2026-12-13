@@ -1,9 +1,9 @@
 <?php
 /**
- * Template Name: Single Event.
+ * Template Name: Single Event
  *
  * @package Devnahian_School_Website
- * @subpackage DNT Theme
+ * @subpackage DNT_Theme
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,7 +14,10 @@ global $wpdb;
 $table_notices = esc_sql( $wpdb->prefix . 'devnahian_notices' );
 
 $t = static function ( $bn, $en ) {
-	return function_exists( 'devnahian_t' ) ? devnahian_t( $bn, $en ) : $bn;
+	if ( function_exists( 'devnahian_t' ) ) {
+		return devnahian_t( $bn, $en );
+	}
+	return '' !== $bn ? $bn : $en;
 };
 
 $is_en = function_exists( 'devnahian_get_current_lang' )
@@ -37,11 +40,12 @@ $table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_
 if ( $table_exists && $event_id > 0 ) {
 	$event = $wpdb->get_row(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_notices}`
+			"SELECT id, title, notice_type, target_audience, featured_image, attachment_url, event_date, publish_date, created_at, description, content
+			 FROM `{$table_notices}`
 			 WHERE id = %d
 			   AND status = %s
 			   AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )
-			 LIMIT 1",
+			 LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$event_id,
 			'Published',
 			'event',
@@ -50,15 +54,24 @@ if ( $table_exists && $event_id > 0 ) {
 	);
 }
 
-// Bengali Helper Function (Fixed Order for Month Names).
-if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
+if ( ! $event && ! headers_sent() ) {
+	status_header( 404 );
+}
+
+if ( ! function_exists( 'devnahian_convert_to_bangla_nums' ) ) {
 	/**
-	 * Convert English digits and month names to Bangla.
+	 * Convert English digits and month names to Bangla when active language is Bangla.
 	 *
 	 * @param string|int $str Input string or number.
 	 * @return string
 	 */
-	function dnt_convert_to_bangla_nums( $str ) {
+	function devnahian_convert_to_bangla_nums( $str ) {
+		$current_is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: false;
+		if ( $current_is_en ) {
+			return (string) $str;
+		}
 		$eng = array(
 			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 			'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
@@ -80,20 +93,21 @@ $has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['tit
 
 get_header();
 
-$banner_title = $event ? (string) $event->title : $t( 'ইভেন্ট পাওয়া যায়নি', 'Event Not Found' );
-$banner_crumb = $t( 'ইভেন্ট বিস্তারিত', 'Event Details' );
+$banner_title      = $event ? (string) $event->title : $t( 'ইভেন্ট পাওয়া যায়নি', 'Event Not Found' );
+$banner_crumb      = $t( 'ইভেন্ট বিস্তারিত', 'Event Details' );
+$default_banner_bg = get_template_directory_uri() . '/assets/img/breadcrumb.jpg';
 
 if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 	devnahian_render_page_breadcrumb_banner( $page_id, $banner_title, $banner_crumb );
 } else {
 	?>
 	<!-- PAGE BREADCRUMB BANNER -->
-	<section class="dnt-page-banner dnt-single-event-banner">
+	<section class="dnt-page-banner dnt-single-event-banner" data-bg="<?php echo esc_url( $default_banner_bg ); ?>">
 		<div class="dnt-container">
 			<h1 class="dnt-page-title"><?php echo esc_html( $banner_title ); ?></h1>
 			<div class="dnt-breadcrumb">
 				<a href="<?php echo esc_url( home_url( '/' ) ); ?>"><?php echo esc_html( $t( 'প্রথম পাতা', 'Home' ) ); ?></a>
-				<span>/</span>
+				<span aria-hidden="true">/</span>
 				<span class="dnt-breadcrumb-current"><?php echo esc_html( $banner_crumb ); ?></span>
 			</div>
 		</div>
@@ -119,7 +133,7 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 
 				$event_ts       = strtotime( (string) $event_date_raw );
 				$formatted_date = $event_ts ? gmdate( 'j F, Y', $event_ts ) : '';
-				$display_date   = $is_en ? $formatted_date : dnt_convert_to_bangla_nums( $formatted_date );
+				$display_date   = $is_en ? $formatted_date : devnahian_convert_to_bangla_nums( $formatted_date );
 
 				$banner_img = '';
 				if ( ! empty( $event->featured_image ) ) {
@@ -131,10 +145,11 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 				$event_cat    = ! empty( $event->notice_type ) ? (string) $event->notice_type : '';
 				$description  = ! empty( $event->description ) ? trim( (string) $event->description ) : '';
 				$full_content = ! empty( $event->content ) ? trim( (string) $event->content ) : '';
+				$venue_text   = ! empty( $event->venue ) ? (string) $event->venue : $t( 'বিদ্যালয় প্রাঙ্গণ', 'School Campus' );
 				?>
-				<!-- Event Banner Image (Rendered only if available) -->
+				<!-- Event Banner Image -->
 				<?php if ( '' !== $banner_img ) : ?>
-					<img src="<?php echo esc_url( $banner_img ); ?>" alt="<?php echo esc_attr( $event->title ); ?>" class="dnt-event-banner-img">
+					<img src="<?php echo esc_url( $banner_img ); ?>" alt="<?php echo esc_attr( $event->title ); ?>" class="dnt-event-banner-img" loading="eager" decoding="async">
 				<?php endif; ?>
 
 				<div class="dnt-event-body">
@@ -147,15 +162,18 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 
 					<!-- Meta Info Bar -->
 					<div class="dnt-event-meta-bar">
-						<div class="dnt-event-meta-item">
-							<div class="dnt-event-meta-icon">
-								<svg class="dnt-svg-icon dnt-icon-md dnt-event-meta-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+						<?php if ( '' !== $display_date ) : ?>
+							<div class="dnt-event-meta-item">
+								<div class="dnt-event-meta-icon">
+									<svg class="dnt-svg-icon dnt-icon-md dnt-event-meta-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+								</div>
+								<div class="dnt-event-meta-text">
+									<h4><?php echo esc_html( $t( 'ইভেন্টের তারিখ', 'Event Date' ) ); ?></h4>
+									<p><?php echo esc_html( $display_date ); ?></p>
+								</div>
 							</div>
-							<div class="dnt-event-meta-text">
-								<h4><?php echo esc_html( $t( 'ইভেন্টের তারিখ', 'Event Date' ) ); ?></h4>
-								<p><?php echo esc_html( $display_date ); ?></p>
-							</div>
-						</div>
+						<?php endif; ?>
+
 						<div class="dnt-event-meta-item">
 							<div class="dnt-event-meta-icon">
 								<svg class="dnt-svg-icon dnt-icon-md dnt-event-meta-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
@@ -165,13 +183,14 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 								<p><?php echo esc_html( ! empty( $event->target_audience ) ? $event->target_audience : $t( 'সকলের জন্য', 'For All' ) ); ?></p>
 							</div>
 						</div>
+
 						<div class="dnt-event-meta-item">
 							<div class="dnt-event-meta-icon">
 								<svg class="dnt-svg-icon dnt-icon-md dnt-event-meta-svg" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
 							</div>
 							<div class="dnt-event-meta-text">
 								<h4><?php echo esc_html( $t( 'স্থান', 'Venue' ) ); ?></h4>
-								<p><?php echo esc_html( $t( 'বিদ্যালয় প্রাঙ্গণ', 'School Campus' ) ); ?></p>
+								<p><?php echo esc_html( $venue_text ); ?></p>
 							</div>
 						</div>
 					</div>
@@ -194,16 +213,16 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 					<?php if ( ! empty( $event->attachment_url ) ) : ?>
 						<div class="dnt-event-attachment-box">
 							<span><strong><?php echo esc_html( $t( 'সংযুক্ত নথি / অফিসিয়াল সার্কুলার:', 'Attached Document / Circular:' ) ); ?></strong></span>
-							<a href="<?php echo esc_url( $event->attachment_url ); ?>" target="_blank" rel="noopener noreferrer" class="dnt-event-download-btn">
+							<a href="<?php echo esc_url( $event->attachment_url ); ?>" target="_blank" rel="noopener noreferrer" download class="dnt-event-download-btn">
 								<span><?php echo esc_html( $t( 'ডাউনলোড করুন', 'Download' ) ); ?></span>
-								<span>→</span>
+								<span aria-hidden="true">→</span>
 							</a>
 						</div>
 					<?php endif; ?>
 
 					<div class="dnt-event-footer-nav">
 						<a href="<?php echo esc_url( $events_archive_url ); ?>" class="dnt-event-back-btn">
-							<span>←</span>
+							<span aria-hidden="true">←</span>
 							<span><?php echo esc_html( $t( 'সকল ইভেন্ট দেখুন', 'Back to All Events' ) ); ?></span>
 						</a>
 					</div>
@@ -215,7 +234,7 @@ $events_archive_url = apply_filters( 'devnahian_events_archive_url', home_url( '
 					<h2><?php echo esc_html( $t( 'দুঃখিত! কোনো ইভেন্ট পাওয়া যায়নি।', 'Sorry! Event not found.' ) ); ?></h2>
 					<p><?php echo esc_html( $t( 'আপনার কাঙ্ক্ষিত ইভেন্টটি হয়তো মুছে ফেলা হয়েছে অথবা সচল নেই।', 'The requested event may have been removed or is no longer active.' ) ); ?></p>
 					<a href="<?php echo esc_url( $events_archive_url ); ?>" class="dnt-event-back-btn">
-						<span>←</span>
+						<span aria-hidden="true">←</span>
 						<span><?php echo esc_html( $t( 'সকল ইভেন্ট দেখুন', 'Back to All Events' ) ); ?></span>
 					</a>
 				</div>

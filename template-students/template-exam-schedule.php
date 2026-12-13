@@ -55,32 +55,18 @@ if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
 }
 
 global $wpdb;
-$table_exams  = esc_sql( $wpdb->prefix . 'devnahian_exams' );
+$table_exams  = $wpdb->prefix . 'devnahian_exams';
 $exams        = array();
 $table_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_exams ) ) === $table_exams );
 
 if ( $table_exists ) {
-	$exams = $wpdb->get_results( "SELECT * FROM `{$table_exams}` ORDER BY start_date ASC, id ASC" );
+	$exams = $wpdb->get_results(
+		"SELECT id, exam_name, start_date, end_date FROM `{$table_exams}` ORDER BY start_date ASC, id ASC" // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	);
+	if ( ! is_array( $exams ) ) {
+		$exams = array();
+	}
 }
-
-$schedule_banner_url = esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' );
-$schedule_inline_css = sprintf(
-	'.dnt-exam-schedule-banner{background-image:url("%1$s");background-size:cover;background-position:center;}
-	.dnt-breadcrumb-sep{opacity:0.7;}
-	.dnt-breadcrumb-current{color:#d1d5db;}
-	.dnt-heading-icon{margin-right:8px;vertical-align:text-bottom;}
-	.dnt-routine-table tbody tr{cursor:pointer;transition:background-color 0.2s ease;}
-	.dnt-routine-table tbody tr.is-selected{background-color:#eff6ff;}
-	.dnt-empty-schedule{text-align:center;color:#64748b;padding:20px;}',
-	$schedule_banner_url
-);
-wp_add_inline_style( 'devnahian-main-style', $schedule_inline_css );
-
-$schedule_inline_js = "document.addEventListener('DOMContentLoaded',function(){var rows=document.querySelectorAll('.dnt-routine-table tbody tr');rows.forEach(function(row){row.addEventListener('click',function(){if(row.querySelector('.dnt-empty-schedule')){return;}rows.forEach(function(item){item.classList.remove('is-selected');});row.classList.add('is-selected');});});});";
-wp_add_inline_script( 'devnahian-main', $schedule_inline_js );
-
-$default_banner_title = $pick_es( 'পরীক্ষার সময়সূচী', 'Exam Schedule' );
-$home_label           = $pick_es( 'প্রথম পাতা', 'Home' );
 
 $bc_settings   = function_exists( 'devnahian_get_page_breadcrumb_settings' )
 	? devnahian_get_page_breadcrumb_settings( $schedule_page_id )
@@ -90,29 +76,7 @@ $has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['tit
 get_header();
 
 if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
-	devnahian_render_page_breadcrumb_banner( $schedule_page_id, $default_banner_title, $default_banner_title );
-} else {
-	?>
-	<!-- পেজ ব্যানার ও ব্রেডক্রাম্ব -->
-	<section class="dnt-page-banner dnt-exam-schedule-banner">
-		<div class="dnt-container">
-			<h1 class="dnt-page-title"><?php echo esc_html( $default_banner_title ); ?></h1>
-			<div class="dnt-breadcrumb">
-				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
-					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-					</svg> <?php echo esc_html( $home_label ); ?>
-				</a>
-				<span>
-					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-					</svg>
-				</span>
-				<span class="dnt-breadcrumb-current"><?php echo esc_html( $default_banner_title ); ?></span>
-			</div>
-		</div>
-	</section>
-	<?php
+	devnahian_render_page_breadcrumb_banner( $schedule_page_id, '', '' );
 }
 ?>
 
@@ -140,7 +104,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 							<?php
 							if ( ! empty( $exams ) ) :
 								foreach ( $exams as $exam ) :
-									$exam_title = ! empty( $exam->exam_name ) ? (string) $exam->exam_name : ( ! empty( $exam->title ) ? (string) $exam->title : '' );
+									$exam_title = ! empty( $exam->exam_name ) ? (string) $exam->exam_name : '';
 									$start_raw  = ! empty( $exam->start_date ) ? (string) $exam->start_date : '';
 									$end_raw    = ! empty( $exam->end_date ) ? (string) $exam->end_date : '';
 

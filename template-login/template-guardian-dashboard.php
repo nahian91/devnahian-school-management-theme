@@ -1,9 +1,9 @@
 <?php
 /**
- * Template Name: Guardian Dashboard.
+ * Template Name: Guardian Dashboard
  *
  * @package Devnahian_School_Website
- * @subpackage DNT Theme
+ * @subpackage DNT_Theme
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -13,54 +13,114 @@ if ( ! defined( 'ABSPATH' ) ) {
 if ( ! headers_sent() ) {
 	ob_start();
 }
-if ( ! session_id() && ! headers_sent() ) {
+
+if ( function_exists( 'devnahian_ensure_session_started' ) ) {
+	devnahian_ensure_session_started();
+} elseif ( PHP_SESSION_ACTIVE !== session_status() && ! headers_sent() ) {
 	session_start();
 }
 
 $is_session_logged_in = ! empty( $_SESSION['dnt_student_id'] ) && isset( $_SESSION['dnt_user_role'] ) && 'guardian' === $_SESSION['dnt_user_role'];
 $is_wp_logged_in      = is_user_logged_in() && ( in_array( 'guardian', (array) wp_get_current_user()->roles, true ) || in_array( 'parent', (array) wp_get_current_user()->roles, true ) );
 
+$login_redirect_url = apply_filters( 'devnahian_custom_login_url', home_url( '/custom-login/' ) );
+
 if ( ! $is_session_logged_in && ! $is_wp_logged_in ) {
-	wp_safe_redirect( home_url( '/custom-login/?login=empty' ) );
+	wp_safe_redirect( add_query_arg( 'login', 'empty', $login_redirect_url ) );
 	exit;
+}
+
+$gd_page_id = get_queried_object_id();
+if ( ! $gd_page_id ) {
+	global $post;
+	$gd_page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
+}
+
+$pick_gd = static function ( $bn, $en = '' ) {
+	if ( function_exists( 'devnahian_t' ) ) {
+		return devnahian_t( $bn, $en );
+	}
+	$is_en = function_exists( 'devnahian_get_current_lang' )
+		? ( 'en' === devnahian_get_current_lang() )
+		: ( 0 === strpos( strtolower( (string) get_locale() ), 'en' ) );
+	return ( $is_en && '' !== $en ) ? $en : ( '' !== $bn ? $bn : $en );
+};
+
+if ( ! function_exists( 'devnahian_convert_to_bangla_nums' ) ) {
+	/**
+	 * Convert English digits and month names to Bangla when active language is Bangla.
+	 *
+	 * @param string|int $str Input string or number.
+	 * @return string
+	 */
+	function devnahian_convert_to_bangla_nums( $str ) {
+		$current_is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: false;
+		if ( $current_is_en ) {
+			return (string) $str;
+		}
+		$eng = array(
+			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+			'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+			'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+		);
+		$ban = array(
+			'০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯',
+			'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+			'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
+		);
+		return str_replace( $eng, $ban, (string) $str );
+	}
 }
 
 global $wpdb;
 
-$table_students   = esc_sql( $wpdb->prefix . 'sms_students' );
-$table_attendance = esc_sql( $wpdb->prefix . 'sms_attendance' );
-$table_fees       = esc_sql( $wpdb->prefix . 'sms_fees' );
-$table_notices    = esc_sql( $wpdb->prefix . 'sms_notices' );
-$table_results    = esc_sql( $wpdb->prefix . 'sms_results' );
-$table_exams      = esc_sql( $wpdb->prefix . 'sms_exams' );
+$table_students   = esc_sql( $wpdb->prefix . 'devnahian_students' );
+$table_attendance = esc_sql( $wpdb->prefix . 'devnahian_attendance' );
+$table_fees       = esc_sql( $wpdb->prefix . 'devnahian_fees' );
+$table_notices    = esc_sql( $wpdb->prefix . 'devnahian_notices' );
+$table_results    = esc_sql( $wpdb->prefix . 'devnahian_results' );
+$table_exams      = esc_sql( $wpdb->prefix . 'devnahian_exams' );
 
-$session_std_id = isset( $_SESSION['dnt_student_id'] ) ? absint( $_SESSION['dnt_student_id'] ) : 0;
+$students_exists   = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_students ) ) === $table_students );
+$attendance_exists = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_attendance ) ) === $table_attendance );
+$fees_exists       = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_fees ) ) === $table_fees );
+$notices_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_notices ) ) === $table_notices );
+$results_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_results ) ) === $table_results );
+$exams_exists      = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_exams ) ) === $table_exams );
+
+$session_std_id = $is_session_logged_in ? absint( $_SESSION['dnt_student_id'] ) : 0;
 
 $student = null;
-if ( $session_std_id > 0 ) {
+if ( $students_exists && $session_std_id > 0 ) {
 	$student = $wpdb->get_row(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_students}` WHERE id = %d AND status = 'Active'",
-			$session_std_id
+			"SELECT id, student_id, guardian_name, name_bn, full_name FROM `{$table_students}` WHERE id = %d AND LOWER(TRIM(status)) = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$session_std_id,
+			'active'
 		)
 	);
 }
 
-if ( ! $student && is_user_logged_in() ) {
+if ( $students_exists && ! $student && $is_wp_logged_in ) {
 	$current_wp_user = wp_get_current_user();
 	$student         = $wpdb->get_row(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_students}` WHERE ( guardian_phone = %s OR student_email = %s ) AND status = 'Active'",
+			"SELECT id, student_id, guardian_name, name_bn, full_name FROM `{$table_students}` WHERE ( guardian_phone = %s OR student_email = %s ) AND LOWER(TRIM(status)) = %s LIMIT 1", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$current_wp_user->user_login,
-			$current_wp_user->user_email
+			$current_wp_user->user_email,
+			'active'
 		)
 	);
 }
 
 $db_student_id = $student ? absint( $student->id ) : 0;
-$guardian_name = ( $student && ! empty( $student->guardian_name ) ) ? $student->guardian_name : __( 'সম্মানিত অভিভাবক', 'devnahian-school-website' );
+$guardian_name = ( $student && ! empty( $student->guardian_name ) )
+	? (string) $student->guardian_name
+	: $pick_gd( 'সম্মানিত অভিভাবক', 'Honourable Guardian' );
 $student_name  = ( $student && ( ! empty( $student->name_bn ) || ! empty( $student->full_name ) ) )
-	? ( ! empty( $student->name_bn ) ? $student->name_bn : $student->full_name )
+	? ( ! empty( $student->name_bn ) ? (string) $student->name_bn : (string) $student->full_name )
 	: 'N/A';
 
 $attendance_logs       = array();
@@ -70,10 +130,10 @@ $absent_days           = 0;
 $late_days             = 0;
 $attendance_percentage = 0;
 
-if ( $db_student_id > 0 ) {
+if ( $attendance_exists && $db_student_id > 0 ) {
 	$attendance_logs = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_attendance}` WHERE student_id = %d ORDER BY attendance_date DESC LIMIT 30",
+			"SELECT attendance_date, in_time, status, remarks FROM `{$table_attendance}` WHERE student_id = %d ORDER BY attendance_date DESC LIMIT 30", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$db_student_id
 		)
 	);
@@ -96,188 +156,150 @@ if ( $db_student_id > 0 ) {
 }
 
 $student_results = array();
-if ( $db_student_id > 0 ) {
-	$student_results = $wpdb->get_results(
-		$wpdb->prepare(
-			"SELECT res.*, ex.exam_name
-			 FROM `{$table_results}` res
-			 INNER JOIN `{$table_exams}` ex ON res.exam_id = ex.id
-			 WHERE res.student_id = %d
-			 ORDER BY res.id DESC",
-			$db_student_id
-		)
-	);
+if ( $results_exists && $db_student_id > 0 ) {
+	if ( $exams_exists ) {
+		$student_results = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT res.subject_name, res.obtained_marks, res.total_marks, res.grade, res.gpa, ex.exam_name
+				 FROM `{$table_results}` res
+				 LEFT JOIN `{$table_exams}` ex ON res.exam_id = ex.id
+				 WHERE res.student_id = %d
+				 ORDER BY res.id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$db_student_id
+			)
+		);
+	} else {
+		$student_results = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT subject_name, obtained_marks, total_marks, grade, gpa FROM `{$table_results}` WHERE student_id = %d ORDER BY id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+				$db_student_id
+			)
+		);
+	}
 }
 
 $fees_list        = array();
 $total_due_amount = 0.00;
 
-if ( $db_student_id > 0 ) {
+if ( $fees_exists && $db_student_id > 0 ) {
 	$fees_list        = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_fees}` WHERE student_id = %d ORDER BY id DESC",
+			"SELECT invoice_id, fee_type, fee_month, fee_year, net_payable, payment_status FROM `{$table_fees}` WHERE student_id = %d ORDER BY id DESC", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			$db_student_id
 		)
 	);
 	$due_sum          = $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT SUM(due_amount) FROM `{$table_fees}` WHERE student_id = %d AND payment_status != 'Paid'",
-			$db_student_id
+			"SELECT SUM(due_amount) FROM `{$table_fees}` WHERE student_id = %d AND LOWER(TRIM(payment_status)) != %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			$db_student_id,
+			'paid'
 		)
 	);
 	$total_due_amount = $due_sum ? floatval( $due_sum ) : 0.00;
 }
 
-$guardian_notices = $wpdb->get_results(
-	"SELECT * FROM `{$table_notices}` WHERE status = 'Published' AND ( target_audience = 'All' OR target_audience = 'Guardians' ) ORDER BY id DESC LIMIT 10"
-);
+$guardian_notices = array();
+if ( $notices_exists ) {
+	$guardian_notices = $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT title, notice_type, publish_date, created_at, description, content FROM `{$table_notices}`
+			 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
+			 AND ( target_audience = %s OR target_audience = %s OR target_audience IS NULL OR target_audience = %s )
+			 ORDER BY id DESC LIMIT 10", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'Published',
+			'notice',
+			'',
+			'All',
+			'Guardians',
+			''
+		)
+	);
+}
 
 $bn_days = array(
-	'Saturday'  => __( 'শনিবার', 'devnahian-school-website' ),
-	'Sunday'    => __( 'রবিবার', 'devnahian-school-website' ),
-	'Monday'    => __( 'সোমবার', 'devnahian-school-website' ),
-	'Tuesday'   => __( 'মঙ্গলবার', 'devnahian-school-website' ),
-	'Wednesday' => __( 'বুধবার', 'devnahian-school-website' ),
-	'Thursday'  => __( 'বৃহস্পতিবার', 'devnahian-school-website' ),
-	'Friday'    => __( 'শুক্রবার', 'devnahian-school-website' ),
+	'Saturday'  => $pick_gd( 'শনিবার', 'Saturday' ),
+	'Sunday'    => $pick_gd( 'রবিবার', 'Sunday' ),
+	'Monday'    => $pick_gd( 'সোমবার', 'Monday' ),
+	'Tuesday'   => $pick_gd( 'মঙ্গলবার', 'Tuesday' ),
+	'Wednesday' => $pick_gd( 'বুধবার', 'Wednesday' ),
+	'Thursday'  => $pick_gd( 'বৃহস্পতিবার', 'Thursday' ),
+	'Friday'    => $pick_gd( 'শুক্রবার', 'Friday' ),
 );
 
-$dashboard_banner_url = esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' );
-$dashboard_inline_css = sprintf(
-	':root{--dnt-wc-brand:#006a4e;--dnt-wc-brand-light:#f0fdf4;--dnt-wc-danger:#ef4444;--dnt-wc-danger-light:#fef2f2;--dnt-wc-body-bg:#fafafa;--dnt-wc-card-bg:#ffffff;--dnt-wc-text-main:#1e293b;--dnt-wc-text-sub:#64748b;--dnt-wc-border-clr:#e2e8f0;--dnt-wc-radius:8px;}
-	.dnt-guardian-banner{background-image:url("%1$s");background-size:cover;background-position:center;}
-	.dnt-breadcrumb-sep{opacity:0.7;}
-	.dnt-breadcrumb-current{color:var(--dnt-color-gray-300);}
-	.dnt-wc-dashboard-wrapper{background-color:var(--dnt-wc-body-bg);padding:60px 0;font-family:inherit;}
-	.dnt-wc-account-layout{display:flex;gap:40px;align-items:flex-start;}
-	.dnt-wc-account-nav{width:25%%;flex-shrink:0;background:var(--dnt-wc-card-bg);border:1px solid var(--dnt-wc-border-clr);border-radius:var(--dnt-wc-radius);padding:10px 0;box-shadow:0 1px 3px rgba(0,0,0,0.02);}
-	.dnt-wc-account-nav ul{list-style:none;padding:0;margin:0;}
-	.dnt-wc-account-nav ul li a{display:flex;align-items:center;gap:14px;padding:14px 24px;color:var(--dnt-wc-text-main);font-weight:600;text-decoration:none;font-size:1rem;border-left:4px solid transparent;transition:all 0.2s cubic-bezier(0.4,0,0.2,1);cursor:pointer;}
-	.dnt-wc-account-nav ul li:not(:last-child){border-bottom:1px solid #f1f5f9;}
-	.dnt-wc-account-nav ul li a:hover,.dnt-wc-account-nav ul li.is-active a{color:var(--dnt-wc-brand);background-color:var(--dnt-wc-brand-light);border-left-color:var(--dnt-wc-brand);}
-	.dnt-wc-account-nav ul li.dnt-logout-item a{color:var(--dnt-wc-danger);}
-	.dnt-wc-account-nav ul li.dnt-logout-item a:hover{background-color:var(--dnt-wc-danger-light);border-left-color:var(--dnt-wc-danger);}
-	.dnt-wc-nav-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;}
-	.dnt-wc-account-content{width:75%%;background:var(--dnt-wc-card-bg);border:1px solid var(--dnt-wc-border-clr);border-radius:var(--dnt-wc-radius);padding:40px;box-shadow:0 1px 3px rgba(0,0,0,0.02);min-height:450px;}
-	.dnt-wc-pane{display:none;}
-	.dnt-wc-pane.is-active{display:block;animation:wcSlideUp 0.35s cubic-bezier(0.4,0,0.2,1);}
-	@keyframes wcSlideUp{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
-	.dnt-wc-profile-overview{background:radial-gradient(circle at top right,var(--dnt-wc-brand-light) 0%%,transparent 70%%);border:1px solid var(--dnt-wc-border-clr);border-radius:var(--dnt-wc-radius);padding:24px;margin-bottom:30px;display:flex;justify-content:space-between;align-items:center;}
-	.dnt-wc-user-meta h2{font-size:1.5rem;color:var(--dnt-wc-text-main);margin:0 0 6px 0;font-weight:700;}
-	.dnt-wc-user-meta p{margin:0;color:var(--dnt-wc-text-sub);font-size:0.95rem;}
-	.dnt-wc-child-pill{font-size:0.9rem;background:#fff;border:1px solid var(--dnt-wc-border-clr);padding:8px 14px;border-radius:20px;font-weight:600;}
-	.dnt-wc-intro-copy{color:var(--dnt-wc-text-sub);margin-bottom:25px;}
-	.dnt-wc-notice-banner{background-color:#fff;border:1px solid var(--dnt-wc-border-clr);border-left:4px solid var(--dnt-wc-brand);padding:16px 20px;border-radius:6px;display:flex;align-items:center;justify-content:space-between;margin-bottom:35px;}
-	.dnt-wc-notice-text{display:flex;align-items:center;gap:12px;font-size:0.95rem;color:var(--dnt-wc-text-main);font-weight:600;}
-	.dnt-wc-notice-icon{color:var(--dnt-wc-brand);width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0;}
-	.dnt-wc-notice-shortcut{color:var(--dnt-wc-brand);font-weight:700;text-decoration:none;font-size:0.9rem;cursor:pointer;white-space:nowrap;}
-	.dnt-wc-metric-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;}
-	.dnt-wc-metric-card{border:1px solid var(--dnt-wc-border-clr);border-radius:var(--dnt-wc-radius);padding:24px;transition:all 0.2s ease;cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;}
-	.dnt-wc-metric-card:hover{border-color:var(--dnt-wc-brand);box-shadow:0 4px 12px rgba(0,106,78,0.04);}
-	.dnt-wc-card-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
-	.dnt-wc-card-icon{color:var(--dnt-wc-brand);width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;flex-shrink:0;}
-	.dnt-wc-card-head h3{margin:0;font-size:1.15rem;font-weight:700;color:var(--dnt-wc-text-main);}
-	.dnt-wc-metric-card p{margin:0 0 16px 0;font-size:0.95rem;color:var(--dnt-wc-text-sub);line-height:1.6;}
-	.dnt-wc-card-link-btn{font-size:0.9rem;font-weight:700;color:var(--dnt-wc-brand);display:inline-flex;align-items:center;gap:4px;}
-	.dnt-wc-pane-title{margin:0 0 8px 0;font-size:1.3rem;color:var(--dnt-wc-text-main);font-weight:700;}
-	.dnt-wc-pane-sub{color:var(--dnt-wc-text-sub);margin-bottom:25px;font-size:0.95rem;}
-	.dnt-wc-stats-row{display:flex;gap:15px;margin-bottom:25px;flex-wrap:wrap;}
-	.dnt-wc-stat-box{padding:15px 25px;border-radius:6px;text-align:center;flex:1;}
-	.dnt-wc-stat-box--present{background:#f0fdf4;border:1px solid #bbf7d0;}
-	.dnt-wc-stat-box--absent{background:#fef2f2;border:1px solid #fecaca;}
-	.dnt-wc-stat-box--late{background:#fef3c7;border:1px solid #fde68a;}
-	.dnt-wc-stat-val{display:block;font-size:1.5rem;font-weight:700;}
-	.dnt-wc-stat-box--present .dnt-wc-stat-val{color:#16a34a;}
-	.dnt-wc-stat-box--absent .dnt-wc-stat-val{color:#dc2626;}
-	.dnt-wc-stat-box--late .dnt-wc-stat-val{color:#d97706;}
-	.dnt-wc-stat-lbl{font-weight:600;}
-	.dnt-wc-stat-box--present .dnt-wc-stat-lbl{color:#15803d;}
-	.dnt-wc-stat-box--absent .dnt-wc-stat-lbl{color:#b91c1c;}
-	.dnt-wc-stat-box--late .dnt-wc-stat-lbl{color:#92400e;}
-	.dnt-wc-table-wrapper{overflow-x:auto;margin-top:15px;}
-	.dnt-wc-data-table{width:100%%;border-collapse:collapse;text-align:left;font-size:0.95rem;}
-	.dnt-wc-data-table th{background:#f8fafc;color:var(--dnt-wc-text-main);font-weight:700;padding:14px 16px;border-bottom:2px solid var(--dnt-wc-border-clr);}
-	.dnt-wc-data-table td{padding:14px 16px;border-bottom:1px solid var(--dnt-wc-border-clr);color:var(--dnt-wc-text-main);}
-	.dnt-badge-status{display:inline-block;padding:4px 10px;border-radius:20px;font-size:0.8rem;font-weight:700;}
-	.dnt-badge-present{background:#dcfce7;color:#16a34a;}
-	.dnt-badge-absent{background:#fee2e2;color:#dc2626;}
-	.dnt-badge-late{background:#fef3c7;color:#d97706;}
-	.dnt-fee-paid{color:#16a34a;font-weight:700;}
-	.dnt-fee-due{color:#d97706;font-weight:700;}
-	.dnt-wc-empty-box{background:#f8fafc;border:1px dashed var(--dnt-wc-border-clr);padding:30px;border-radius:8px;text-align:center;}
-	.dnt-wc-empty-box p{color:var(--dnt-wc-text-sub);margin:0;}
-	.dnt-wc-notice-card{border:1px solid var(--dnt-wc-border-clr);padding:20px;border-radius:var(--dnt-wc-radius);background:#fff;margin-bottom:20px;}
-	.dnt-wc-notice-badge{color:var(--dnt-wc-brand);font-size:0.85rem;font-weight:700;background:var(--dnt-wc-brand-light);padding:4px 8px;border-radius:4px;}
-	.dnt-wc-notice-title{margin:12px 0 6px 0;font-size:1.15rem;color:var(--dnt-wc-text-main);font-weight:700;}
-	.dnt-wc-notice-date{color:var(--dnt-wc-text-sub);display:block;margin-bottom:12px;}
-	.dnt-wc-notice-desc{margin:0;color:#475569;font-size:0.95rem;line-height:1.6;}
-	@media (max-width:992px){.dnt-wc-account-layout{flex-direction:column;gap:30px;}.dnt-wc-account-nav,.dnt-wc-account-content{width:100%%;}.dnt-wc-account-content{padding:30px;}}
-	@media (max-width:576px){.dnt-wc-metric-grid{grid-template-columns:1fr;}.dnt-wc-profile-overview{flex-direction:column;align-items:flex-start;gap:15px;}}',
-	$dashboard_banner_url
-);
-wp_add_inline_style( 'devnahian-main-style', $dashboard_inline_css );
+$default_banner_bg    = get_template_directory_uri() . '/assets/img/breadcrumb.jpg';
+$default_banner_title = $pick_gd( 'অভিভাবক ড্যাশবোর্ড', 'Guardian Dashboard' );
+$home_label           = $pick_gd( 'প্রথম পাতা', 'Home' );
+$bc_label_default     = $pick_gd( 'অভিভাবক পোর্টাল', 'Guardian Portal' );
 
-$dashboard_inline_js = "document.addEventListener('DOMContentLoaded',function(){var navItems=document.querySelectorAll('.dnt-wc-nav-item');var contentPanes=document.querySelectorAll('.dnt-wc-pane');var quickLinks=document.querySelectorAll('.dnt-wc-quick-link');var noticeShortcut=document.querySelector('.dnt-wc-notice-shortcut');function executeTabSwitch(targetId){navItems.forEach(function(item){item.classList.remove('is-active');});contentPanes.forEach(function(pane){pane.classList.remove('is-active');});var intendedNav=document.querySelector('.dnt-wc-nav-item[data-target=\"'+targetId+'\"]');var intendedPane=document.getElementById(targetId);if(intendedNav&&intendedPane){intendedNav.classList.add('is-active');intendedPane.classList.add('is-active');window.scrollTo({top:intendedPane.offsetTop-100,behavior:'smooth'});}}navItems.forEach(function(nav){nav.addEventListener('click',function(){var target=this.getAttribute('data-target');if(target){executeTabSwitch(target);}});});quickLinks.forEach(function(card){card.addEventListener('click',function(){var destination=this.getAttribute('data-destination');if(destination){executeTabSwitch(destination);}});});if(noticeShortcut){noticeShortcut.addEventListener('click',function(){executeTabSwitch('wc-notices-guardian');});}});";
-wp_add_inline_script( 'devnahian-main', $dashboard_inline_js );
+$bc_settings   = function_exists( 'devnahian_get_page_breadcrumb_settings' )
+	? devnahian_get_page_breadcrumb_settings( $gd_page_id )
+	: array();
+$has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['title'] ) || ! empty( $bc_settings['label'] );
 
 get_header();
-?>
 
-<!-- PAGE BANNER & BREADCRUMB -->
-<section class="dnt-page-banner dnt-guardian-banner">
-	<div class="dnt-container">
-		<h1 class="dnt-page-title"><?php esc_html_e( 'অভিভাবক ড্যাশবোর্ড', 'devnahian-school-website' ); ?></h1>
-		<div class="dnt-breadcrumb">
-			<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
-				<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-					<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-				</svg> <?php esc_html_e( 'প্রথম পাতা', 'devnahian-school-website' ); ?>
-			</a>
-			<span>
-				<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
-					<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
-				</svg>
-			</span>
-			<span class="dnt-breadcrumb-current"><?php esc_html_e( 'অভিভাবক পোর্টাল', 'devnahian-school-website' ); ?></span>
+if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
+	devnahian_render_page_breadcrumb_banner( $gd_page_id, $default_banner_title, $bc_label_default );
+} else {
+	?>
+	<!-- PAGE BANNER & BREADCRUMB -->
+	<section class="dnt-page-banner dnt-guardian-banner" data-bg="<?php echo esc_url( $default_banner_bg ); ?>">
+		<div class="dnt-container">
+			<h1 class="dnt-page-title"><?php echo esc_html( $default_banner_title ); ?></h1>
+			<div class="dnt-breadcrumb">
+				<a href="<?php echo esc_url( home_url( '/' ) ); ?>">
+					<svg class="dnt-icon-inline" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+						<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+					</svg> <?php echo esc_html( $home_label ); ?>
+				</a>
+				<span aria-hidden="true">
+					<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" class="dnt-breadcrumb-sep" aria-hidden="true">
+						<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
+					</svg>
+				</span>
+				<span class="dnt-breadcrumb-current"><?php echo esc_html( $bc_label_default ); ?></span>
+			</div>
 		</div>
-	</div>
-</section>
+	</section>
+	<?php
+}
+?>
 
 <div class="dnt-wc-dashboard-wrapper">
 	<div class="dnt-container">
 		<div class="dnt-wc-account-layout">
 
 			<!-- LEFT NAVIGATION SIDEBAR -->
-			<nav class="dnt-wc-account-nav" aria-label="<?php esc_attr_e( 'অভিভাবক ড্যাশবোর্ড মেনু', 'devnahian-school-website' ); ?>">
-				<ul class="dnt-wc-tabs-trigger">
+			<nav class="dnt-wc-account-nav" aria-label="<?php echo esc_attr( $pick_gd( 'অভিভাবক ড্যাশবোর্ড মেনু', 'Guardian Dashboard Menu' ) ); ?>">
+				<ul class="dnt-wc-tabs-trigger" role="tablist">
 					<li class="dnt-wc-nav-item is-active" data-target="wc-dash-guardian">
-						<a>
+						<a href="#wc-dash-guardian" role="tab" aria-selected="true">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
-							<?php esc_html_e( 'ড্যাশবোর্ড', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'ড্যাশবোর্ড', 'Dashboard' ) ); ?>
 						</a>
 					</li>
 					<li class="dnt-wc-nav-item" data-target="wc-attendance">
-						<a>
+						<a href="#wc-attendance" role="tab" aria-selected="false">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-							<?php esc_html_e( 'দিনভিত্তিক উপস্থিতি', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'দিনভিত্তিক উপস্থিতি', 'Daily Attendance' ) ); ?>
 						</a>
 					</li>
 					<li class="dnt-wc-nav-item" data-target="wc-results">
-						<a>
+						<a href="#wc-results" role="tab" aria-selected="false">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-							<?php esc_html_e( 'পরীক্ষার ফলাফল', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'পরীক্ষার ফলাফল', 'Exam Results' ) ); ?>
 						</a>
 					</li>
 					<li class="dnt-wc-nav-item" data-target="wc-payments">
-						<a>
+						<a href="#wc-payments" role="tab" aria-selected="false">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" ry="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>
-							<?php esc_html_e( 'ফি ও পেমেন্ট', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'ফি ও পেমেন্ট', 'Fees & Payments' ) ); ?>
 						</a>
 					</li>
 					<li class="dnt-wc-nav-item" data-target="wc-notices-guardian">
-						<a>
+						<a href="#wc-notices-guardian" role="tab" aria-selected="false">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-							<?php esc_html_e( 'নোটিশ বোর্ড', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'নোটিশ বোর্ড', 'Notice Board' ) ); ?>
 						</a>
 					</li>
 					<li class="dnt-logout-item">
@@ -286,7 +308,7 @@ get_header();
 						?>
 						<a href="<?php echo esc_url( $logout_url ); ?>">
 							<svg class="dnt-wc-nav-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-							<?php esc_html_e( 'লগআউট', 'devnahian-school-website' ); ?>
+							<?php echo esc_html( $pick_gd( 'লগআউট', 'Logout' ) ); ?>
 						</a>
 					</li>
 				</ul>
@@ -296,23 +318,24 @@ get_header();
 			<main class="dnt-wc-account-content">
 
 				<!-- PANE 1: GUARDIAN DASHBOARD OVERVIEW -->
-				<div id="wc-dash-guardian" class="dnt-wc-pane is-active">
+				<div id="wc-dash-guardian" class="dnt-wc-pane is-active" role="tabpanel">
 					<div class="dnt-wc-profile-overview">
 						<div class="dnt-wc-user-meta">
 							<h2><?php echo esc_html( $guardian_name ); ?></h2>
 							<p>
-								<?php esc_html_e( 'পোর্টাল স্ট্যাটাস:', 'devnahian-school-website' ); ?>
-								<span class="dnt-fee-paid"><?php esc_html_e( 'সক্রিয় অভিভাবক অ্যাকাউন্ট', 'devnahian-school-website' ); ?></span>
+								<?php echo esc_html( $pick_gd( 'পোর্টাল স্ট্যাটাস:', 'Portal Status:' ) ); ?>
+								<span class="dnt-fee-paid"><?php echo esc_html( $pick_gd( 'সক্রিয় অভিভাবক অ্যাকাউন্ট', 'Active Guardian Account' ) ); ?></span>
 							</p>
 						</div>
 						<div>
 							<span class="dnt-wc-child-pill">
 								<?php
+								$std_id_display = ( $student && ! empty( $student->student_id ) ) ? devnahian_convert_to_bangla_nums( (string) $student->student_id ) : 'N/A';
 								printf(
 									/* translators: 1: Student name, 2: Student ID */
-									esc_html__( 'সন্তান: %1$s (আইডি: %2$s)', 'devnahian-school-website' ),
+									esc_html( $pick_gd( 'সন্তান: %1$s (আইডি: %2$s)', 'Child: %1$s (ID: %2$s)' ) ),
 									esc_html( $student_name ),
-									esc_html( ( $student && ! empty( $student->student_id ) ) ? $student->student_id : 'N/A' )
+									esc_html( $std_id_display )
 								);
 								?>
 							</span>
@@ -320,26 +343,27 @@ get_header();
 					</div>
 
 					<p class="dnt-wc-intro-copy">
-						<?php esc_html_e( 'অভিভাবক পোর্টাল ড্যাশবোর্ড থেকে আপনি আপনার সন্তানের দিনভিত্তিক ক্লাসে উপস্থিতির বিবরণ, পরীক্ষার রেজাল্ট, বকেয়া ফি এবং নতুন অফিশিয়াল নোটিশগুলো স্বাচ্ছন্দ্যে ট্র্যাকিং করতে পারেন।', 'devnahian-school-website' ); ?>
+						<?php echo esc_html( $pick_gd( 'অভিভাবক পোর্টাল ড্যাশবোর্ড থেকে আপনি আপনার সন্তানের দিনভিত্তিক ক্লাসে উপস্থিতির বিবরণ, পরীক্ষার রেজাল্ট, বকেয়া ফি এবং নতুন অফিশিয়াল নোটিশগুলো স্বাচ্ছন্দ্যে ট্র্যাকিং করতে পারেন।', 'From the guardian dashboard, you can easily track your child’s daily attendance, exam results, due fees, and official notices.' ) ); ?>
 					</p>
 
-					<!-- WooCommerce Custom Notice Box Component -->
+					<!-- Custom Notice Box Component -->
 					<div class="dnt-wc-notice-banner">
 						<span class="dnt-wc-notice-text">
 							<svg class="dnt-wc-notice-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
 							<?php
 							if ( $total_due_amount > 0 ) {
+								$due_formatted = devnahian_convert_to_bangla_nums( number_format( $total_due_amount, 2 ) );
 								printf(
 									/* translators: 1: Formatted due amount */
-									esc_html__( 'জরুরি আপডেট: আপনার মোট ৳ %1$s টাকা ফি পরিশোধ বকেয়া রয়েছে।', 'devnahian-school-website' ),
-									esc_html( number_format( $total_due_amount, 2 ) )
+									esc_html( $pick_gd( 'জরুরি আপডেট: আপনার মোট ৳ %1$s টাকা ফি পরিশোধ বকেয়া রয়েছে।', 'Urgent Update: You have a total due fee of ৳ %1$s.' ) ),
+									esc_html( $due_formatted )
 								);
 							} else {
-								esc_html_e( 'আপনার সন্তানের সকল একাডেমিক ফি পরিশোধিত অবস্থায় রয়েছে। ধন্যবাদ।', 'devnahian-school-website' );
+								echo esc_html( $pick_gd( 'আপনার সন্তানের সকল একাডেমিক ফি পরিশোধিত অবস্থায় রয়েছে। ধন্যবাদ।', 'All academic fees for your child are paid. Thank you.' ) );
 							}
 							?>
 						</span>
-						<a class="dnt-wc-notice-shortcut"><?php esc_html_e( 'বিস্তারিত →', 'devnahian-school-website' ); ?></a>
+						<a href="#wc-notices-guardian" class="dnt-wc-notice-shortcut" data-wc-target="wc-notices-guardian"><?php echo esc_html( $pick_gd( 'বিস্তারিত →', 'Details →' ) ); ?></a>
 					</div>
 
 					<!-- Metric Card Navigation Links -->
@@ -348,59 +372,59 @@ get_header();
 							<div>
 								<div class="dnt-wc-card-head">
 									<svg class="dnt-wc-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
-									<h3><?php esc_html_e( 'দিনভিত্তিক উপস্থিতি', 'devnahian-school-website' ); ?></h3>
+									<h3><?php echo esc_html( $pick_gd( 'দিনভিত্তিক উপস্থিতি', 'Daily Attendance' ) ); ?></h3>
 								</div>
-								<p><?php esc_html_e( 'আপনার সন্তানের দৈনন্দিন ক্লাসে উপস্থিতির বিস্তারিত বার ও তারিখভিত্তিক রিপোর্ট দেখুন।', 'devnahian-school-website' ); ?></p>
+								<p><?php echo esc_html( $pick_gd( 'আপনার সন্তানের দৈনন্দিন ক্লাসে উপস্থিতির বিস্তারিত বার ও তারিখভিত্তিক রিপোর্ট দেখুন।', 'View detailed daily attendance rate and date-wise report of your child.' ) ); ?></p>
 							</div>
-							<span class="dnt-wc-card-link-btn"><?php esc_html_e( 'হাজিরা রেকর্ড →', 'devnahian-school-website' ); ?></span>
+							<span class="dnt-wc-card-link-btn"><?php echo esc_html( $pick_gd( 'হাজিরা রেকর্ড →', 'Attendance Log →' ) ); ?></span>
 						</div>
 
 						<div class="dnt-wc-metric-card dnt-wc-quick-link" data-destination="wc-results">
 							<div>
 								<div class="dnt-wc-card-head">
 									<svg class="dnt-wc-card-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-									<h3><?php esc_html_e( 'পরীক্ষার ফলাফল', 'devnahian-school-website' ); ?></h3>
+									<h3><?php echo esc_html( $pick_gd( 'পরীক্ষার ফলাফল', 'Exam Results' ) ); ?></h3>
 								</div>
-								<p><?php esc_html_e( 'বিষয়ভিত্তিক প্রাপ্ত নম্বর, গ্রেড ও একাডেমিক জিপিএ (GPA) মার্কশিট দেখুন।', 'devnahian-school-website' ); ?></p>
+								<p><?php echo esc_html( $pick_gd( 'বিষয়ভিত্তিক প্রাপ্ত নম্বর, গ্রেড ও একাডেমিক জিপিএ (GPA) মার্কশিট দেখুন।', 'View subject-wise marks, letter grades, and GPA report card.' ) ); ?></p>
 							</div>
-							<span class="dnt-wc-card-link-btn"><?php esc_html_e( 'মার্কশিট দেখুন →', 'devnahian-school-website' ); ?></span>
+							<span class="dnt-wc-card-link-btn"><?php echo esc_html( $pick_gd( 'মার্কশিট দেখুন →', 'View Marksheet →' ) ); ?></span>
 						</div>
 					</div>
 				</div>
 
 				<!-- PANE 2: DAY-WISE ATTENDANCE SECTION -->
-				<div id="wc-attendance" class="dnt-wc-pane">
-					<h3 class="dnt-wc-pane-title"><?php esc_html_e( 'সন্তানের দিনভিত্তিক উপস্থিতি রিপোর্ট', 'devnahian-school-website' ); ?></h3>
-					<p class="dnt-wc-pane-sub"><?php esc_html_e( 'সাম্প্রতিক ৩০ কার্যদিবসের দৈনিক উপস্থিতি ট্র্যাকিং শীট:', 'devnahian-school-website' ); ?></p>
+				<div id="wc-attendance" class="dnt-wc-pane" role="tabpanel">
+					<h3 class="dnt-wc-pane-title"><?php echo esc_html( $pick_gd( 'সন্তানের দিনভিত্তিক উপস্থিতি রিপোর্ট', 'Child Daily Attendance Report' ) ); ?></h3>
+					<p class="dnt-wc-pane-sub"><?php echo esc_html( $pick_gd( 'সাম্প্রতিক ৩০ কার্যদিবসের দৈনিক উপস্থিতি ট্র্যাকিং শীট:', 'Daily attendance tracking log for the recent 30 working days:' ) ); ?></p>
 
 					<div class="dnt-wc-stats-row">
 						<div class="dnt-wc-stat-box dnt-wc-stat-box--present">
-							<span class="dnt-wc-stat-val"><?php echo esc_html( $attendance_percentage . '%' ); ?></span>
-							<small class="dnt-wc-stat-lbl"><?php esc_html_e( 'মোট উপস্থিতি হার', 'devnahian-school-website' ); ?></small>
+							<span class="dnt-wc-stat-val"><?php echo esc_html( devnahian_convert_to_bangla_nums( (string) $attendance_percentage ) . '%' ); ?></span>
+							<small class="dnt-wc-stat-lbl"><?php echo esc_html( $pick_gd( 'মোট উপস্থিতি হার', 'Attendance Rate' ) ); ?></small>
 						</div>
 						<div class="dnt-wc-stat-box dnt-wc-stat-box--absent">
 							<span class="dnt-wc-stat-val">
 								<?php
 								printf(
 									/* translators: 1: Absent days count */
-									esc_html__( '%02d দিন', 'devnahian-school-website' ),
-									absint( $absent_days )
+									esc_html( $pick_gd( '%1$s দিন', '%1$s Days' ) ),
+									esc_html( devnahian_convert_to_bangla_nums( sprintf( '%02d', absint( $absent_days ) ) ) )
 								);
 								?>
 							</span>
-							<small class="dnt-wc-stat-lbl"><?php esc_html_e( 'মোট অনুপস্থিতি', 'devnahian-school-website' ); ?></small>
+							<small class="dnt-wc-stat-lbl"><?php echo esc_html( $pick_gd( 'মোট অনুপস্থিতি', 'Total Absent' ) ); ?></small>
 						</div>
 						<div class="dnt-wc-stat-box dnt-wc-stat-box--late">
 							<span class="dnt-wc-stat-val">
 								<?php
 								printf(
 									/* translators: 1: Late days count */
-									esc_html__( '%02d দিন', 'devnahian-school-website' ),
-									absint( $late_days )
+									esc_html( $pick_gd( '%1$s দিন', '%1$s Days' ) ),
+									esc_html( devnahian_convert_to_bangla_nums( sprintf( '%02d', absint( $late_days ) ) ) )
 								);
 								?>
 							</span>
-							<small class="dnt-wc-stat-lbl"><?php esc_html_e( 'মোট বিলম্ব (Late)', 'devnahian-school-website' ); ?></small>
+							<small class="dnt-wc-stat-lbl"><?php echo esc_html( $pick_gd( 'মোট বিলম্ব (Late)', 'Total Late' ) ); ?></small>
 						</div>
 					</div>
 
@@ -409,36 +433,34 @@ get_header();
 							<table class="dnt-wc-data-table">
 								<thead>
 									<tr>
-										<th><?php esc_html_e( 'তারিখ (Date)', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'বার (Day)', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'প্রবেশের সময়', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'স্ট্যাটাস', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'মন্তব্য / কারণ', 'devnahian-school-website' ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'তারিখ', 'Date' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'বার', 'Day' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'প্রবেশের সময়', 'In Time' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'স্ট্যাটাস', 'Status' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'মন্তব্য / কারণ', 'Remarks' ) ); ?></th>
 									</tr>
 								</thead>
 								<tbody>
 									<?php
 									foreach ( $attendance_logs as $log ) :
-										$timestamp  = strtotime( $log->attendance_date );
+										$timestamp  = strtotime( (string) $log->attendance_date );
 										$day_en     = $timestamp ? gmdate( 'l', $timestamp ) : '';
-										$day_bn     = isset( $bn_days[ $day_en ] ) ? $bn_days[ $day_en ] : $day_en;
+										$day_label  = isset( $bn_days[ $day_en ] ) ? $bn_days[ $day_en ] : $day_en;
 										$status_val = strtolower( trim( (string) $log->status ) );
+										$date_str   = $timestamp ? devnahian_convert_to_bangla_nums( gmdate( 'd F, Y', $timestamp ) ) : '';
+										$time_str   = ! empty( $log->in_time ) ? devnahian_convert_to_bangla_nums( gmdate( 'h:i A', strtotime( (string) $log->in_time ) ) ) : 'N/A';
 										?>
 										<tr>
-											<td><strong><?php echo esc_html( $timestamp ? date_i18n( 'd F, Y', $timestamp ) : '' ); ?></strong></td>
-											<td><?php echo esc_html( $day_bn ); ?></td>
-											<td>
-												<?php
-												echo ! empty( $log->in_time ) ? esc_html( date_i18n( 'h:i A', strtotime( $log->in_time ) ) ) : 'N/A';
-												?>
-											</td>
+											<td><strong><?php echo esc_html( $date_str ); ?></strong></td>
+											<td><?php echo esc_html( $day_label ); ?></td>
+											<td><?php echo esc_html( $time_str ); ?></td>
 											<td>
 												<?php if ( 'present' === $status_val ) : ?>
-													<span class="dnt-badge-status dnt-badge-present"><?php esc_html_e( 'উপস্থিত', 'devnahian-school-website' ); ?></span>
+													<span class="dnt-badge-status dnt-badge-present"><?php echo esc_html( $pick_gd( 'উপস্থিত', 'Present' ) ); ?></span>
 												<?php elseif ( 'late' === $status_val ) : ?>
-													<span class="dnt-badge-status dnt-badge-late"><?php esc_html_e( 'বিলম্বিত', 'devnahian-school-website' ); ?></span>
+													<span class="dnt-badge-status dnt-badge-late"><?php echo esc_html( $pick_gd( 'বিলম্বিত', 'Late' ) ); ?></span>
 												<?php else : ?>
-													<span class="dnt-badge-status dnt-badge-absent"><?php esc_html_e( 'অনুপস্থিত', 'devnahian-school-website' ); ?></span>
+													<span class="dnt-badge-status dnt-badge-absent"><?php echo esc_html( $pick_gd( 'অনুপস্থিত', 'Absent' ) ); ?></span>
 												<?php endif; ?>
 											</td>
 											<td><?php echo esc_html( ! empty( $log->remarks ) ? $log->remarks : '—' ); ?></td>
@@ -448,78 +470,78 @@ get_header();
 							</table>
 						<?php else : ?>
 							<div class="dnt-wc-empty-box">
-								<p><?php esc_html_e( 'কোনো দিনভিত্তিক উপস্থিতি রেকর্ড পাওয়া যায়নি।', 'devnahian-school-website' ); ?></p>
+								<p><?php echo esc_html( $pick_gd( 'কোনো দিনভিত্তিক উপস্থিতি রেকর্ড পাওয়া যায়নি।', 'No daily attendance records found.' ) ); ?></p>
 							</div>
 						<?php endif; ?>
 					</div>
 				</div>
 
 				<!-- PANE 3: EXAMINATION RESULTS SECTION -->
-				<div id="wc-results" class="dnt-wc-pane">
-					<h3 class="dnt-wc-pane-title"><?php esc_html_e( 'সন্তানের পরীক্ষার ফলাফল ও মার্কশিট', 'devnahian-school-website' ); ?></h3>
-					<p class="dnt-wc-pane-sub"><?php esc_html_e( 'একাডেমিক পরীক্ষার বিষয়ভিত্তিক নম্বর ও লেটার গ্রেড বিবরণী:', 'devnahian-school-website' ); ?></p>
+				<div id="wc-results" class="dnt-wc-pane" role="tabpanel">
+					<h3 class="dnt-wc-pane-title"><?php echo esc_html( $pick_gd( 'সন্তানের পরীক্ষার ফলাফল ও মার্কশিট', 'Child Exam Results & Marksheet' ) ); ?></h3>
+					<p class="dnt-wc-pane-sub"><?php echo esc_html( $pick_gd( 'একাডেমিক পরীক্ষার বিষয়ভিত্তিক নম্বর ও লেটার গ্রেড বিবরণী:', 'Subject-wise marks and letter grade details for academic exams:' ) ); ?></p>
 
 					<div class="dnt-wc-table-wrapper">
 						<?php if ( ! empty( $student_results ) ) : ?>
 							<table class="dnt-wc-data-table">
 								<thead>
 									<tr>
-										<th><?php esc_html_e( 'পরীক্ষার নাম', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'বিষয়', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'প্রাপ্ত নম্বর', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'গ্রেড', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'জিপিএ (GPA)', 'devnahian-school-website' ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'পরীক্ষার নাম', 'Exam Name' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'বিষয়', 'Subject' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'প্রাপ্ত নম্বর', 'Marks' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'গ্রেড', 'Grade' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'জিপিএ (GPA)', 'GPA' ) ); ?></th>
 									</tr>
 								</thead>
 								<tbody>
 									<?php foreach ( $student_results as $res ) : ?>
 										<tr>
-											<td><strong><?php echo esc_html( $res->exam_name ); ?></strong></td>
+											<td><strong><?php echo esc_html( ! empty( $res->exam_name ) ? $res->exam_name : '—' ); ?></strong></td>
 											<td><?php echo esc_html( $res->subject_name ); ?></td>
-											<td><?php echo esc_html( $res->obtained_marks . ' / ' . $res->total_marks ); ?></td>
+											<td><?php echo esc_html( devnahian_convert_to_bangla_nums( $res->obtained_marks . ' / ' . $res->total_marks ) ); ?></td>
 											<td><span class="dnt-badge-status dnt-badge-late"><?php echo esc_html( $res->grade ); ?></span></td>
-											<td><strong><?php echo esc_html( $res->gpa ); ?></strong></td>
+											<td><strong><?php echo esc_html( devnahian_convert_to_bangla_nums( (string) $res->gpa ) ); ?></strong></td>
 										</tr>
 									<?php endforeach; ?>
 								</tbody>
 							</table>
 						<?php else : ?>
 							<div class="dnt-wc-empty-box">
-								<p><?php esc_html_e( 'আপনার সন্তানের কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি।', 'devnahian-school-website' ); ?></p>
+								<p><?php echo esc_html( $pick_gd( 'আপনার সন্তানের কোনো পরীক্ষার ফলাফল প্রকাশিত হয়নি।', 'No examination results have been published for your child yet.' ) ); ?></p>
 							</div>
 						<?php endif; ?>
 					</div>
 				</div>
 
 				<!-- PANE 4: PAYMENTS -->
-				<div id="wc-payments" class="dnt-wc-pane">
-					<h3 class="dnt-wc-pane-title"><?php esc_html_e( 'ফি বিবরণী ও অনলাইন পেমেন্ট', 'devnahian-school-website' ); ?></h3>
-					<p class="dnt-wc-pane-sub"><?php esc_html_e( 'একাডেমিক সেশনের বকেয়া ও পরিশোধিত ফি-এর বিবরণী:', 'devnahian-school-website' ); ?></p>
+				<div id="wc-payments" class="dnt-wc-pane" role="tabpanel">
+					<h3 class="dnt-wc-pane-title"><?php echo esc_html( $pick_gd( 'ফি বিবরণী ও অনলাইন পেমেন্ট', 'Fee Statement & Payments' ) ); ?></h3>
+					<p class="dnt-wc-pane-sub"><?php echo esc_html( $pick_gd( 'একাডেমিক সেশনের বকেয়া ও পরিশোধিত ফি-এর বিবরণী:', 'Details of paid and due academic fees for the session:' ) ); ?></p>
 
 					<div class="dnt-wc-table-wrapper">
 						<?php if ( ! empty( $fees_list ) ) : ?>
 							<table class="dnt-wc-data-table">
 								<thead>
 									<tr>
-										<th><?php esc_html_e( 'ইনভয়েস আইডি', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'ফি টাইপ', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'মাস/বছর', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'পরিমাণ', 'devnahian-school-website' ); ?></th>
-										<th><?php esc_html_e( 'স্ট্যাটাস', 'devnahian-school-website' ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'ইনভয়েস আইডি', 'Invoice ID' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'ফি টাইপ', 'Fee Type' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'মাস/বছর', 'Month/Year' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'পরিমাণ', 'Amount' ) ); ?></th>
+										<th><?php echo esc_html( $pick_gd( 'স্ট্যাটাস', 'Status' ) ); ?></th>
 									</tr>
 								</thead>
 								<tbody>
 									<?php foreach ( $fees_list as $fee ) : ?>
 										<tr>
-											<td><strong>#<?php echo esc_html( $fee->invoice_id ); ?></strong></td>
+											<td><strong>#<?php echo esc_html( devnahian_convert_to_bangla_nums( (string) $fee->invoice_id ) ); ?></strong></td>
 											<td><?php echo esc_html( $fee->fee_type ); ?></td>
-											<td><?php echo esc_html( $fee->fee_month . ' ' . $fee->fee_year ); ?></td>
-											<td>৳ <?php echo esc_html( number_format( floatval( $fee->net_payable ), 2 ) ); ?></td>
+											<td><?php echo esc_html( devnahian_convert_to_bangla_nums( $fee->fee_month . ' ' . $fee->fee_year ) ); ?></td>
+											<td>৳ <?php echo esc_html( devnahian_convert_to_bangla_nums( number_format( floatval( $fee->net_payable ), 2 ) ) ); ?></td>
 											<td>
-												<?php if ( 'Paid' === $fee->payment_status ) : ?>
-													<span class="dnt-fee-paid"><?php esc_html_e( 'পরিশোধিত', 'devnahian-school-website' ); ?></span>
+												<?php if ( 'paid' === strtolower( trim( (string) $fee->payment_status ) ) ) : ?>
+													<span class="dnt-fee-paid"><?php echo esc_html( $pick_gd( 'পরিশোধিত', 'Paid' ) ); ?></span>
 												<?php else : ?>
-													<span class="dnt-fee-due"><?php esc_html_e( 'বকেয়া', 'devnahian-school-website' ); ?></span>
+													<span class="dnt-fee-due"><?php echo esc_html( $pick_gd( 'বকেয়া', 'Due' ) ); ?></span>
 												<?php endif; ?>
 											</td>
 										</tr>
@@ -528,39 +550,46 @@ get_header();
 							</table>
 						<?php else : ?>
 							<div class="dnt-wc-empty-box">
-								<p><?php esc_html_e( 'কোনো পেমেন্ট লেজার ডাটা পাওয়া যায়নি।', 'devnahian-school-website' ); ?></p>
+								<p><?php echo esc_html( $pick_gd( 'কোনো পেমেন্ট লেজার ডাটা পাওয়া যায়নি।', 'No payment ledger records found.' ) ); ?></p>
 							</div>
 						<?php endif; ?>
 					</div>
 				</div>
 
 				<!-- PANE 5: NOTICES -->
-				<div id="wc-notices-guardian" class="dnt-wc-pane">
-					<h3 class="dnt-wc-pane-title"><?php esc_html_e( 'অভিভাবক নোটিশ বোর্ড', 'devnahian-school-website' ); ?></h3>
+				<div id="wc-notices-guardian" class="dnt-wc-pane" role="tabpanel">
+					<h3 class="dnt-wc-pane-title"><?php echo esc_html( $pick_gd( 'অভিভাবক নোটিশ বোর্ড', 'Guardian Notice Board' ) ); ?></h3>
 
 					<?php if ( ! empty( $guardian_notices ) ) : ?>
 						<?php
 						foreach ( $guardian_notices as $notice ) :
-							$notice_ts = ! empty( $notice->created_at ) ? strtotime( $notice->created_at ) : false;
+							$date_raw  = ( ! empty( $notice->publish_date ) && '1970-01-01' !== $notice->publish_date )
+								? $notice->publish_date
+								: $notice->created_at;
+							$notice_ts = ! empty( $date_raw ) ? strtotime( (string) $date_raw ) : false;
+							$date_text = $notice_ts ? devnahian_convert_to_bangla_nums( gmdate( 'd F, Y', $notice_ts ) ) : '';
+							$body_text = ! empty( $notice->description ) ? $notice->description : ( $notice->content ?? '' );
 							?>
 							<div class="dnt-wc-notice-card">
-								<span class="dnt-wc-notice-badge"><?php echo esc_html( $notice->notice_type ); ?></span>
+								<span class="dnt-wc-notice-badge"><?php echo esc_html( ! empty( $notice->notice_type ) ? $notice->notice_type : $pick_gd( 'নোটিশ', 'Notice' ) ); ?></span>
 								<h4 class="dnt-wc-notice-title"><?php echo esc_html( $notice->title ); ?></h4>
-								<small class="dnt-wc-notice-date">
-									<?php
-									printf(
-										/* translators: 1: Notice publication date */
-										esc_html__( 'প্রকাশের তারিখ: %1$s', 'devnahian-school-website' ),
-										esc_html( $notice_ts ? date_i18n( 'd F, Y', $notice_ts ) : '' )
-									);
-									?>
-								</small>
-								<p class="dnt-wc-notice-desc"><?php echo esc_html( $notice->description ); ?></p>
+								<?php if ( '' !== $date_text ) : ?>
+									<small class="dnt-wc-notice-date">
+										<?php
+										printf(
+											/* translators: 1: Notice publication date */
+											esc_html( $pick_gd( 'প্রকাশের তারিখ: %1$s', 'Published Date: %1$s' ) ),
+											esc_html( $date_text )
+										);
+										?>
+									</small>
+								<?php endif; ?>
+								<p class="dnt-wc-notice-desc"><?php echo esc_html( $body_text ); ?></p>
 							</div>
 						<?php endforeach; ?>
 					<?php else : ?>
 						<div class="dnt-wc-empty-box">
-							<p><?php esc_html_e( 'বর্তমানে কোনো নোটিশ নেই।', 'devnahian-school-website' ); ?></p>
+							<p><?php echo esc_html( $pick_gd( 'বর্তমানে কোনো নোটিশ নেই।', 'No notices available at the moment.' ) ); ?></p>
 						</div>
 					<?php endif; ?>
 				</div>

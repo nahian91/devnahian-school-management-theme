@@ -45,20 +45,13 @@ $closing_text     = $pick_about( $meta['closing_text_bn'] ?? '', $meta['closing_
 
 $default_banner_title = (string) get_the_title( $about_page_id );
 $default_banner_crumb = (string) get_the_title( $about_page_id );
+$default_banner_bg    = get_template_directory_uri() . '/assets/img/breadcrumb.jpg';
 $home_label           = $pick_about( 'প্রথম পাতা', 'Home' );
 
 $bc_settings = function_exists( 'devnahian_get_page_breadcrumb_settings' )
 	? devnahian_get_page_breadcrumb_settings( $about_page_id )
 	: array();
 $has_custom_bc = ! empty( $bc_settings['bg_url'] ) || ! empty( $bc_settings['title'] ) || ! empty( $bc_settings['label'] );
-
-if ( ! $has_custom_bc ) {
-	$about_banner_css = sprintf(
-		'.dnt-about-banner{background-image:url("%s");background-size:cover;background-position:center;}',
-		esc_url( get_template_directory_uri() . '/assets/img/breadcrumb.jpg' )
-	);
-	wp_add_inline_style( 'devnahian-main-style', $about_banner_css );
-}
 
 get_header();
 
@@ -67,7 +60,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 } else {
 	?>
 	<!-- PAGE BREADCRUMB BANNER -->
-	<section class="dnt-page-banner dnt-about-banner">
+	<section class="dnt-page-banner dnt-about-banner" data-bg="<?php echo esc_url( $default_banner_bg ); ?>">
 		<div class="dnt-container">
 			<?php if ( '' !== $default_banner_title ) : ?>
 				<h1 class="dnt-page-title"><?php echo esc_html( $default_banner_title ); ?></h1>
@@ -79,7 +72,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 					</svg> <?php echo esc_html( $home_label ); ?>
 				</a>
 				<?php if ( '' !== $default_banner_crumb ) : ?>
-					<span class="dnt-breadcrumb-sep">
+					<span class="dnt-breadcrumb-sep" aria-hidden="true">
 						<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true">
 							<path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/>
 						</svg>
@@ -103,7 +96,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 				<!-- Section 1: Introduction -->
 				<?php if ( '' !== $intro_heading ) : ?>
 					<h2 class="dnt-section-heading">
-						<svg class="dnt-heading-icon" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18"/><path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m9 11 1-7 4 1-1 6"/><path d="m18 11-2-2m-4 0 2 2"/></svg>
+						<svg class="dnt-heading-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18"/><path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m9 11 1-7 4 1-1 6"/><path d="m18 11-2-2m-4 0 2 2"/></svg>
 						<?php echo esc_html( $intro_heading ); ?>
 					</h2>
 				<?php endif; ?>
@@ -116,7 +109,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 
 				<!-- Highlighted Quote Box -->
 				<?php if ( '' !== $quote_text ) : ?>
-					<div class="dnt-quote-box">
+					<div class="dnt-quote-box dnt-message-quote">
 						<?php echo wp_kses_post( nl2br( esc_html( $quote_text ) ) ); ?>
 					</div>
 				<?php endif; ?>
@@ -161,7 +154,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 					<div class="dnt-timeline-container">
 						<?php if ( '' !== $timeline_heading ) : ?>
 							<h2>
-								<svg class="dnt-heading-icon" xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+								<svg class="dnt-heading-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
 								<?php echo esc_html( $timeline_heading ); ?>
 							</h2>
 						<?php endif; ?>
@@ -178,15 +171,17 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 									}
 									?>
 									<div class="dnt-timeline-item">
-										<?php if ( '' !== $t_year ) : ?>
-											<div class="dnt-timeline-year"><?php echo esc_html( $t_year ); ?></div>
-										<?php endif; ?>
-										<?php if ( '' !== $t_title ) : ?>
-											<h4 class="dnt-timeline-title"><?php echo esc_html( $t_title ); ?></h4>
-										<?php endif; ?>
-										<?php if ( '' !== $t_desc ) : ?>
-											<p class="dnt-timeline-desc"><?php echo wp_kses_post( nl2br( esc_html( $t_desc ) ) ); ?></p>
-										<?php endif; ?>
+										<div class="dnt-timeline-content">
+											<?php if ( '' !== $t_year ) : ?>
+												<div class="dnt-timeline-year"><?php echo esc_html( $t_year ); ?></div>
+											<?php endif; ?>
+											<?php if ( '' !== $t_title ) : ?>
+												<h4 class="dnt-timeline-title"><?php echo esc_html( $t_title ); ?></h4>
+											<?php endif; ?>
+											<?php if ( '' !== $t_desc ) : ?>
+												<p class="dnt-timeline-desc"><?php echo wp_kses_post( nl2br( esc_html( $t_desc ) ) ); ?></p>
+											<?php endif; ?>
+										</div>
 									</div>
 								<?php endforeach; ?>
 							</div>
@@ -195,7 +190,7 @@ if ( $has_custom_bc && function_exists( 'devnahian_render_page_breadcrumb_banner
 				<?php endif; ?>
 
 				<?php if ( '' !== $closing_text ) : ?>
-					<p class="dnt-about-closing">
+					<p class="dnt-about-closing dnt-mt-3">
 						<?php echo wp_kses_post( nl2br( esc_html( $closing_text ) ) ); ?>
 					</p>
 				<?php endif; ?>

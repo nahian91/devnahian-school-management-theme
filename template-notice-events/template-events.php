@@ -3,7 +3,7 @@
  * Template Name: Template Events
  *
  * @package Devnahian_School_Website
- * @subpackage DNT Theme
+ * @subpackage DNT_Theme
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -14,14 +14,20 @@ get_header();
 
 global $wpdb;
 
-if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
+if ( ! function_exists( 'devnahian_convert_to_bangla_nums' ) ) {
 	/**
-	 * Convert English digits and month names to Bangla.
+	 * Convert English digits and month names to Bangla when active language is Bangla.
 	 *
 	 * @param string|int $str Input value.
 	 * @return string
 	 */
-	function dnt_convert_to_bangla_nums( $str ) {
+	function devnahian_convert_to_bangla_nums( $str ) {
+		$current_is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: false;
+		if ( $current_is_en ) {
+			return (string) $str;
+		}
 		$eng = array(
 			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
 			'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
@@ -39,7 +45,10 @@ if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
 }
 
 $t = static function ( $bn, $en ) {
-	return function_exists( 'devnahian_t' ) ? devnahian_t( $bn, $en ) : $bn;
+	if ( function_exists( 'devnahian_t' ) ) {
+		return devnahian_t( $bn, $en );
+	}
+	return '' !== $bn ? $bn : $en;
 };
 
 $is_en = function_exists( 'devnahian_get_current_lang' )
@@ -50,6 +59,14 @@ $page_id = get_queried_object_id();
 if ( ! $page_id ) {
 	global $post;
 	$page_id = isset( $post->ID ) ? absint( $post->ID ) : 0;
+}
+
+$base_permalink = $page_id ? get_permalink( $page_id ) : home_url( '/' );
+if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
+		$base_permalink = add_query_arg( 'lang', $req_lang, $base_permalink );
+	}
 }
 
 $paged      = ( get_query_var( 'paged' ) ) ? absint( get_query_var( 'paged' ) ) : ( isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1 ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
@@ -66,7 +83,7 @@ $events       = array();
 if ( $table_exists ) {
 	$total_events = (int) $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT COUNT(id) FROM `{$table_name}` WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )",
+			"SELECT COUNT(id) FROM `{$table_name}` WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			'Published',
 			'event',
 			'event'
@@ -75,10 +92,11 @@ if ( $table_exists ) {
 
 	$events = $wpdb->get_results(
 		$wpdb->prepare(
-			"SELECT * FROM `{$table_name}`
+			"SELECT id, title, notice_type, featured_image, attachment_url, event_date, publish_date, created_at, description, content
+			 FROM `{$table_name}`
 			 WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )
 			 ORDER BY COALESCE(NULLIF(event_date, '1970-01-01'), NULLIF(publish_date, '1970-01-01'), created_at) DESC, id DESC
-			 LIMIT %d OFFSET %d",
+			 LIMIT %d OFFSET %d", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			'Published',
 			'event',
 			'event',
@@ -89,10 +107,7 @@ if ( $table_exists ) {
 }
 
 $total_pages       = ( $total_events > 0 ) ? (int) ceil( $total_events / $per_page ) : 0;
-$total_count_label = $is_en ? (string) $total_events : dnt_convert_to_bangla_nums( $total_events );
-
-$events_inline_js = "document.addEventListener('DOMContentLoaded',function(){var bgElements=document.querySelectorAll('[data-bg]');bgElements.forEach(function(el){var bgUrl=el.getAttribute('data-bg');if(bgUrl){el.style.backgroundImage='url(\"'+bgUrl+'\")';}});});";
-wp_add_inline_script( 'devnahian-main', $events_inline_js );
+$total_count_label = $is_en ? (string) $total_events : devnahian_convert_to_bangla_nums( $total_events );
 
 // Dynamic Page Breadcrumb Banner strictly from School Settings -> Pages.
 if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
@@ -152,9 +167,10 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 
 								$time_stamp     = strtotime( (string) $date_raw );
 								$formatted_date = $time_stamp ? gmdate( 'j F, Y', $time_stamp ) : '';
-								$display_date   = $is_en ? $formatted_date : dnt_convert_to_bangla_nums( $formatted_date );
+								$display_date   = $is_en ? $formatted_date : devnahian_convert_to_bangla_nums( $formatted_date );
 
 								$raw_excerpt = ! empty( $event->description ) ? $event->description : ( ! empty( $event->content ) ? $event->content : '' );
+								$clean_intro = '' !== $raw_excerpt ? wp_trim_words( wp_strip_all_tags( (string) $raw_excerpt ), 30, '...' ) : '';
 								$event_cat   = ! empty( $event->notice_type ) ? (string) $event->notice_type : '';
 								$event_url   = home_url( '/single-event/?id=' . absint( $event->id ) );
 								?>
@@ -197,9 +213,9 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 											</a>
 										</h3>
 
-										<?php if ( '' !== $raw_excerpt ) : ?>
+										<?php if ( '' !== $clean_intro ) : ?>
 											<p class="dnt-event-excerpt">
-												<?php echo esc_html( wp_strip_all_tags( $raw_excerpt ) ); ?>
+												<?php echo esc_html( $clean_intro ); ?>
 											</p>
 										<?php endif; ?>
 
@@ -218,26 +234,28 @@ if ( function_exists( 'devnahian_render_page_breadcrumb_banner' ) ) {
 
 						<!-- PAGINATION -->
 						<?php if ( $total_pages > 1 ) : ?>
-							<div class="dnt-pagination">
+							<nav class="dnt-pagination" aria-label="<?php echo esc_attr( $t( 'ইভেন্ট পেজিনেশন', 'Events Pagination' ) ); ?>">
 								<?php
 								if ( $paged > 1 ) {
-									$prev_link = add_query_arg( 'paged', $paged - 1, get_permalink() );
+									$prev_link = add_query_arg( 'paged', $paged - 1, $base_permalink );
 									echo '<a href="' . esc_url( $prev_link ) . '" class="dnt-page-link">' . esc_html( $t( '« পূর্ববর্তী', '« Previous' ) ) . '</a>';
 								}
 
 								for ( $i = 1; $i <= $total_pages; $i++ ) {
-									$active_class = ( $i === $paged ) ? ' is-current' : '';
-									$page_link    = add_query_arg( 'paged', $i, get_permalink() );
-									$page_label   = $is_en ? (string) $i : dnt_convert_to_bangla_nums( $i );
-									echo '<a href="' . esc_url( $page_link ) . '" class="dnt-page-link' . esc_attr( $active_class ) . '">' . esc_html( $page_label ) . '</a>';
+									$is_current   = ( $i === $paged );
+									$active_class = $is_current ? ' is-current' : '';
+									$aria_attr    = $is_current ? ' aria-current="page"' : '';
+									$page_link    = ( $i > 1 ) ? add_query_arg( 'paged', $i, $base_permalink ) : remove_query_arg( 'paged', $base_permalink );
+									$page_label   = $is_en ? (string) $i : devnahian_convert_to_bangla_nums( $i );
+									echo '<a href="' . esc_url( $page_link ) . '" class="dnt-page-link' . esc_attr( $active_class ) . '"' . $aria_attr . '>' . esc_html( $page_label ) . '</a>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 								}
 
 								if ( $paged < $total_pages ) {
-									$next_link = add_query_arg( 'paged', $paged + 1, get_permalink() );
+									$next_link = add_query_arg( 'paged', $paged + 1, $base_permalink );
 									echo '<a href="' . esc_url( $next_link ) . '" class="dnt-page-link">' . esc_html( $t( 'পরবর্তী »', 'Next »' ) ) . '</a>';
 								}
 								?>
-							</div>
+							</nav>
 						<?php endif; ?>
 
 					<?php else : ?>

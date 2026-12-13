@@ -1,9 +1,9 @@
 <?php
 /**
- * Template Name: Home.
+ * Template Name: Home
  *
  * @package Devnahian_School_Website
- * @subpackage DNT Theme
+ * @subpackage DNT_Theme
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -57,6 +57,46 @@ $render_home_svg = static function ( $icon_key ) {
 	return isset( $svgs[ $key ] ) ? $svgs[ $key ] : $svgs['building'];
 };
 
+if ( ! function_exists( 'devnahian_convert_to_bangla_nums' ) ) {
+	/**
+	 * Convert English digits and month names to Bangla when active language is Bangla.
+	 *
+	 * @param string $str Input string.
+	 * @return string
+	 */
+	function devnahian_convert_to_bangla_nums( $str ) {
+		$current_is_en = function_exists( 'devnahian_get_current_lang' )
+			? ( 'en' === devnahian_get_current_lang() )
+			: false;
+		if ( $current_is_en ) {
+			return (string) $str;
+		}
+		$eng = array(
+			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+			'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
+			'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+		);
+		$ban = array(
+			'০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯',
+			'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
+			'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
+		);
+		return str_replace( $eng, $ban, (string) $str );
+	}
+}
+
+if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
+	/**
+	 * Backward-compatible alias for devnahian_convert_to_bangla_nums.
+	 *
+	 * @param string $str Input string.
+	 * @return string
+	 */
+	function dnt_convert_to_bangla_nums( $str ) {
+		return devnahian_convert_to_bangla_nums( $str );
+	}
+}
+
 $school_settings    = function_exists( 'devnahian_get_theme_school_settings' ) ? devnahian_get_theme_school_settings() : array();
 $site_fallback_name = (string) get_bloginfo( 'name' );
 $school_name_bn     = ! empty( $school_settings['school_name_bn'] )
@@ -94,13 +134,13 @@ $units_exists    = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $tab
 $results_exists  = ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table_results ) ) === $table_results );
 
 $total_students = $students_exists
-	? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table_students}` WHERE LOWER(TRIM(status)) = %s", 'active' ) )
+	? (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM `{$table_students}` WHERE LOWER(TRIM(status)) = %s", 'active' ) ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	: 0;
 
 $total_teachers = $staff_exists
 	? (int) $wpdb->get_var(
 		$wpdb->prepare(
-			"SELECT COUNT(*) FROM `{$table_staff}` WHERE LOWER(TRIM(status)) = %s AND LOWER(staff_type) LIKE %s",
+			"SELECT COUNT(*) FROM `{$table_staff}` WHERE LOWER(TRIM(status)) = %s AND LOWER(staff_type) LIKE %s", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 			'active',
 			'%teacher%'
 		)
@@ -108,16 +148,16 @@ $total_teachers = $staff_exists
 	: 0;
 
 $total_rooms = $units_exists
-	? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_units}`" )
+	? (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_units}`" ) // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	: 0;
 
 $pass_rate_display = '98%';
 if ( $results_exists ) {
-	$total_examined = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_results}`" );
+	$total_examined = (int) $wpdb->get_var( "SELECT COUNT(*) FROM `{$table_results}`" ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	if ( $total_examined > 0 ) {
 		$passed_count = (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$table_results}` WHERE LOWER(TRIM(grade)) NOT IN (%s, %s, %s)",
+				"SELECT COUNT(*) FROM `{$table_results}` WHERE LOWER(TRIM(grade)) NOT IN (%s, %s, %s)", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 				'f',
 				'fail',
 				'failed'
@@ -128,39 +168,24 @@ if ( $results_exists ) {
 	}
 }
 
-if ( ! function_exists( 'dnt_convert_to_bangla_nums' ) ) {
-	function dnt_convert_to_bangla_nums( $str ) {
-		$current_is_en = function_exists( 'devnahian_get_current_lang' )
-			? ( 'en' === devnahian_get_current_lang() )
-			: false;
-		if ( $current_is_en ) {
-			return (string) $str;
-		}
-		$eng = array(
-			'0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-			'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December',
-			'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-		);
-		$ban = array(
-			'০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯',
-			'জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর',
-			'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
-		);
-		return str_replace( $eng, $ban, (string) $str );
-	}
-}
+// Fetch latest notices once (reused for both Ticker and Notice Board to avoid duplicate DB queries).
+$latest_notices = $notices_exists
+	? $wpdb->get_results(
+		$wpdb->prepare(
+			"SELECT id, title, notice_type, priority, publish_date, event_date, created_at
+			 FROM `{$table_notices}`
+			 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
+			 ORDER BY COALESCE(NULLIF(publish_date, '1970-01-01'), NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
+			 LIMIT 6", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			'Published',
+			'notice',
+			''
+		)
+	)
+	: array();
 
 $default_hero_img = get_template_directory_uri() . '/assets/img/breadcrumb.jpg';
-$hero_bg_url      = ! empty( $hm_meta['hero_bg_url'] ) ? esc_url( $hm_meta['hero_bg_url'] ) : esc_url( $default_hero_img );
-
-$home_inline_css = sprintf(
-	'.dnt-ticker-track{animation:dntTickerScroll %1$ds linear infinite;}',
-	$ticker_speed
-);
-wp_add_inline_style( 'devnahian-main-style', $home_inline_css );
-
-$home_inline_js = "document.addEventListener('DOMContentLoaded',function(){var ticker=document.querySelector('.dnt-news-ticker-section');if(ticker){ticker.addEventListener('mouseenter',function(){ticker.classList.add('is-paused');});ticker.addEventListener('mouseleave',function(){ticker.classList.remove('is-paused');});}document.querySelectorAll('[data-bg]').forEach(function(el){var bg=el.getAttribute('data-bg');if(bg){el.style.backgroundImage='url(\"'+bg+'\")';}});});";
-wp_add_inline_script( 'devnahian-main', $home_inline_js );
+$hero_bg_url      = ! empty( $hm_meta['hero_bg_url'] ) ? $hm_meta['hero_bg_url'] : $default_hero_img;
 
 $hero_badge     = '' !== $pick_hm( $hm_meta['hero_badge_bn'] ?? '', $hm_meta['hero_badge_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_badge_bn'] ?? '', $hm_meta['hero_badge_en'] ?? '' ) : $pick_hm( 'আদর্শ ও মানসম্মত শিক্ষার নির্ভরযোগ্য প্রতিষ্ঠান', 'A Trusted Institution for Quality Education' );
 $hero_title     = '' !== $pick_hm( $hm_meta['hero_title_bn'] ?? '', $hm_meta['hero_title_en'] ?? '' ) ? $pick_hm( $hm_meta['hero_title_bn'] ?? '', $hm_meta['hero_title_en'] ?? '' ) : $school_name;
@@ -300,13 +325,13 @@ $cta_desc     = '' !== $pick_hm( $hm_meta['cta_desc_bn'] ?? '', $hm_meta['cta_de
 $cta_btn_text = '' !== $pick_hm( $hm_meta['cta_btn_text_bn'] ?? '', $hm_meta['cta_btn_text_en'] ?? '' ) ? $pick_hm( $hm_meta['cta_btn_text_bn'] ?? '', $hm_meta['cta_btn_text_en'] ?? '' ) : $pick_hm( 'অনলাইন ভর্তি তথ্য', 'Admission Details' );
 $cta_btn_url  = ! empty( $hm_meta['cta_btn_url'] ) ? $hm_meta['cta_btn_url'] : home_url( '/admission/' );
 
-$rooms_display = dnt_convert_to_bangla_nums( (string) max( 1, $total_rooms ) );
-$pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
+$rooms_display = devnahian_convert_to_bangla_nums( (string) max( 1, $total_rooms ) );
+$pass_display  = devnahian_convert_to_bangla_nums( $pass_rate_display );
 ?>
 
 <?php if ( $ticker_on ) : ?>
 <!-- News Ticker Section -->
-<div class="dnt-news-ticker-section">
+<div class="dnt-news-ticker-section" data-ticker-speed="<?php echo esc_attr( (string) $ticker_speed ); ?>">
 	<div class="dnt-ticker-title">
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
 		<span><?php echo esc_html( $ticker_label ); ?></span>
@@ -315,30 +340,16 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 	<div class="dnt-ticker-content">
 		<div class="dnt-ticker-track">
 			<?php
-			$ticker_notices = $notices_exists
-				? $wpdb->get_results(
-					$wpdb->prepare(
-						"SELECT * FROM `{$table_notices}`
-						 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
-						 ORDER BY COALESCE(NULLIF(publish_date, '1970-01-01'), NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
-						 LIMIT 6",
-						'Published',
-						'notice',
-						''
-					)
-				)
-				: array();
-
-			if ( ! empty( $ticker_notices ) ) :
+			if ( ! empty( $latest_notices ) ) :
 				for ( $repeat = 0; $repeat < 2; $repeat++ ) :
-					foreach ( $ticker_notices as $notice ) :
+					foreach ( $latest_notices as $notice ) :
 						$date_raw = ( ! empty( $notice->publish_date ) && '1970-01-01' !== $notice->publish_date )
 							? $notice->publish_date
 							: ( ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date ) ? $notice->event_date : $notice->created_at );
 
 						$time_stamp     = strtotime( (string) $date_raw );
 						$formatted_date = $time_stamp ? gmdate( 'j F, Y', $time_stamp ) : '';
-						$display_date   = dnt_convert_to_bangla_nums( $formatted_date );
+						$display_date   = devnahian_convert_to_bangla_nums( $formatted_date );
 						$notice_url     = home_url( '/single-notice/?id=' . absint( $notice->id ) );
 						?>
 						<span class="dnt-ticker-item">
@@ -390,7 +401,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 		<div class="dnt-hero-buttons">
 			<a href="<?php echo esc_url( $hero_btn1_url ); ?>" class="dnt-btn dnt-btn-accent dnt-btn-lg">
 				<span><?php echo esc_html( $hero_btn1_text ); ?></span>
-				<span>→</span>
+				<span aria-hidden="true">→</span>
 			</a>
 			<a href="<?php echo esc_url( $hero_btn2_url ); ?>" class="dnt-btn dnt-btn-lg dnt-hero-btn-secondary">
 				<span><?php echo esc_html( $hero_btn2_text ); ?></span>
@@ -443,7 +454,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 						}
 						?>
 						<div class="dnt-about-feature-item">
-							<svg width="28" height="28" viewBox="0 0 24 24" fill="#006a4e" style="flex-shrink:0;" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
+							<svg class="dnt-feature-check-icon" width="28" height="28" viewBox="0 0 24 24" fill="#006a4e" aria-hidden="true"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z"/></svg>
 							<div>
 								<?php if ( '' !== $f_title ) : ?><h4><?php echo esc_html( $f_title ); ?></h4><?php endif; ?>
 								<?php if ( '' !== $f_desc ) : ?><p><?php echo esc_html( $f_desc ); ?></p><?php endif; ?>
@@ -456,7 +467,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			<div class="dnt-about-more-wrap">
 				<a href="<?php echo esc_url( $about_more_url ); ?>" class="dnt-btn dnt-btn-primary">
 					<span><?php echo esc_html( $pick_hm( 'আরও জানুন', 'Read More' ) ); ?></span>
-					<span>→</span>
+					<span aria-hidden="true">→</span>
 				</a>
 			</div>
 		</div>
@@ -473,22 +484,10 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			<div class="dnt-widget-body dnt-widget-body--pad">
 				<div class="dnt-notice-scroller">
 					<?php
-					$notices = $notices_exists
-						? $wpdb->get_results(
-							$wpdb->prepare(
-								"SELECT * FROM `{$table_notices}`
-								 WHERE status = %s AND ( LOWER(item_type) = %s OR item_type = %s )
-								 ORDER BY COALESCE(NULLIF(publish_date, '1970-01-01'), NULLIF(event_date, '1970-01-01'), created_at) DESC, id DESC
-								 LIMIT 5",
-								'Published',
-								'notice',
-								''
-							)
-						)
-						: array();
+					$sidebar_notices = ! empty( $latest_notices ) ? array_slice( $latest_notices, 0, 5 ) : array();
 
-					if ( ! empty( $notices ) ) :
-						foreach ( $notices as $notice ) :
+					if ( ! empty( $sidebar_notices ) ) :
+						foreach ( $sidebar_notices as $notice ) :
 							$date_raw = ( ! empty( $notice->publish_date ) && '1970-01-01' !== $notice->publish_date )
 								? $notice->publish_date
 								: ( ( ! empty( $notice->event_date ) && '1970-01-01' !== $notice->event_date ) ? $notice->event_date : $notice->created_at );
@@ -497,8 +496,8 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 							$day_str    = $time_stamp ? gmdate( 'd', $time_stamp ) : '';
 							$month_str  = $time_stamp ? gmdate( 'M', $time_stamp ) : '';
 
-							$day_out   = dnt_convert_to_bangla_nums( $day_str );
-							$month_out = dnt_convert_to_bangla_nums( $month_str );
+							$day_out   = devnahian_convert_to_bangla_nums( $day_str );
+							$month_out = devnahian_convert_to_bangla_nums( $month_str );
 							$view_url  = home_url( '/single-notice/?id=' . absint( $notice->id ) );
 							$is_urgent = in_array( strtolower( (string) ( $notice->priority ?? '' ) ), array( 'urgent', 'high' ), true );
 							?>
@@ -533,7 +532,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			<div class="dnt-widget-footer">
 				<a href="<?php echo esc_url( home_url( '/notices/' ) ); ?>">
 					<span><?php echo esc_html( $pick_hm( 'সকল নোটিশ দেখুন', 'View All Notices' ) ); ?></span>
-					<span>→</span>
+					<span aria-hidden="true">→</span>
 				</a>
 			</div>
 		</div>
@@ -550,8 +549,8 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			$s_name    = $pick_hm( $sp['name_bn'] ?? '', $sp['name_en'] ?? '' );
 			$s_role    = $pick_hm( $sp['role_bn'] ?? '', $sp['role_en'] ?? '' );
 			$s_quote   = $pick_hm( $sp['quote_bn'] ?? '', $sp['quote_en'] ?? '' );
-			$s_photo   = ! empty( $sp['photo_url'] ) ? esc_url( $sp['photo_url'] ) : '';
-			$s_link    = ! empty( $sp['link_url'] ) ? esc_url( $sp['link_url'] ) : '';
+			$s_photo   = ! empty( $sp['photo_url'] ) ? (string) $sp['photo_url'] : '';
+			$s_link    = ! empty( $sp['link_url'] ) ? (string) $sp['link_url'] : '';
 			if ( '' === $s_heading && '' === $s_name && '' === $s_quote ) {
 				continue;
 			}
@@ -568,7 +567,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 					<div>
 						<div class="dnt-person-img-wrapper">
 							<?php if ( '' !== $s_photo ) : ?>
-								<img src="<?php echo $s_photo; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" alt="<?php echo esc_attr( $s_name ); ?>">
+								<img src="<?php echo esc_url( $s_photo ); ?>" alt="<?php echo esc_attr( $s_name ); ?>" loading="lazy" decoding="async">
 							<?php else : ?>
 								<svg width="54" height="54" viewBox="0 0 24 24" fill="#94a3b8" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
 							<?php endif; ?>
@@ -579,7 +578,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 					</div>
 
 					<?php if ( '' !== $s_link ) : ?>
-						<a href="<?php echo $s_link; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-person-btn">
+						<a href="<?php echo esc_url( $s_link ); ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-person-btn">
 							<?php echo esc_html( $pick_hm( 'সম্পূর্ণ বাণী →', 'Full Message →' ) ); ?>
 						</a>
 					<?php endif; ?>
@@ -629,12 +628,12 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 		<div class="dnt-stats-grid">
 			<div class="dnt-stat-box">
 				<svg class="dnt-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
-				<div class="dnt-stat-number"><?php echo esc_html( dnt_convert_to_bangla_nums( (string) $total_students ) ); ?></div>
+				<div class="dnt-stat-number"><?php echo esc_html( devnahian_convert_to_bangla_nums( (string) $total_students ) ); ?></div>
 				<div class="dnt-stat-label"><?php echo esc_html( $pick_hm( 'সর্বমোট শিক্ষার্থী', 'Total Students' ) ); ?></div>
 			</div>
 			<div class="dnt-stat-box">
 				<svg class="dnt-stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
-				<div class="dnt-stat-number"><?php echo esc_html( dnt_convert_to_bangla_nums( (string) $total_teachers ) ); ?></div>
+				<div class="dnt-stat-number"><?php echo esc_html( devnahian_convert_to_bangla_nums( (string) $total_teachers ) ); ?></div>
 				<div class="dnt-stat-label"><?php echo esc_html( $pick_hm( 'অভিজ্ঞ শিক্ষক', 'Experienced Teachers' ) ); ?></div>
 			</div>
 			<div class="dnt-stat-box">
@@ -665,7 +664,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 				<?php
 				$fac_title = $pick_hm( $fac['title_bn'] ?? '', $fac['title_en'] ?? '' );
 				$fac_desc  = $pick_hm( $fac['desc_bn'] ?? '', $fac['desc_en'] ?? '' );
-				$fac_url   = ! empty( $fac['url'] ) ? esc_url( $fac['url'] ) : '';
+				$fac_url   = ! empty( $fac['url'] ) ? (string) $fac['url'] : '';
 				$fac_icon  = ! empty( $fac['icon'] ) ? $fac['icon'] : 'building';
 				if ( '' === $fac_title && '' === $fac_desc ) {
 					continue;
@@ -680,7 +679,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 						<?php if ( '' !== $fac_desc ) : ?><p class="dnt-facility-desc"><?php echo esc_html( $fac_desc ); ?></p><?php endif; ?>
 					</div>
 					<?php if ( '' !== $fac_url ) : ?>
-						<a href="<?php echo $fac_url; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-facility-btn">
+						<a href="<?php echo esc_url( $fac_url ); ?>" class="dnt-btn dnt-btn-outline-primary dnt-btn-sm dnt-facility-btn">
 							<?php echo esc_html( $pick_hm( 'বিস্তারিত দেখুন', 'View Details' ) ); ?>
 						</a>
 					<?php endif; ?>
@@ -704,10 +703,11 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 			$events = $notices_exists
 				? $wpdb->get_results(
 					$wpdb->prepare(
-						"SELECT * FROM `{$table_notices}`
+						"SELECT id, title, notice_type, featured_image, attachment_url, event_date, publish_date, created_at
+						 FROM `{$table_notices}`
 						 WHERE status = %s AND ( LOWER(item_type) = %s OR LOWER(notice_type) = %s )
 						 ORDER BY COALESCE(NULLIF(event_date, '1970-01-01'), NULLIF(publish_date, '1970-01-01'), created_at) DESC, id DESC
-						 LIMIT 4",
+						 LIMIT 4", // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 						'Published',
 						'event',
 						'event'
@@ -730,7 +730,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 
 					$event_ts     = strtotime( (string) $event_date_raw );
 					$formatted_dt = $event_ts ? gmdate( 'j F, Y', $event_ts ) : '';
-					$display_dt   = dnt_convert_to_bangla_nums( $formatted_dt );
+					$display_dt   = devnahian_convert_to_bangla_nums( $formatted_dt );
 					$event_url    = home_url( '/single-event/?id=' . absint( $event->id ) );
 					?>
 					<div class="dnt-event-item">
@@ -781,7 +781,7 @@ $pass_display  = dnt_convert_to_bangla_nums( $pass_rate_display );
 		<div>
 			<a href="<?php echo esc_url( $cta_btn_url ); ?>" class="dnt-btn dnt-btn-accent dnt-btn-lg">
 				<span><?php echo esc_html( $cta_btn_text ); ?></span>
-				<span>→</span>
+				<span aria-hidden="true">→</span>
 			</a>
 		</div>
 	</div>
