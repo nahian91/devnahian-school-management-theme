@@ -246,6 +246,7 @@ $devnahian_includes = array(
 	'/inc/page-uniform-metaboxes.php',
 	'/inc/page-rules-metaboxes.php',
 	'/inc/page-contact-metabox.php',
+	'/inc/page-speech-metaboxes.php',
 );
 
 foreach ( $devnahian_includes as $devnahian_inc_rel ) {
