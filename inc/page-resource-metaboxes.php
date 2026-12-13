@@ -1,6 +1,6 @@
 <?php
 /**
- * Bilingual Template Resource Metaboxes (with Feature Image Uploader, Font Awesome Icon Picker & Language Mode)
+ * Bilingual Template Resource Metaboxes (with Font Awesome Icon Picker & Language Mode)
  * File: inc/page-resource-metaboxes.php
  *
  * @package Devnahian_School_Website
@@ -145,22 +145,20 @@ if ( ! function_exists( 'devnahian_get_template_resource_meta' ) ) {
 				if ( ! is_array( $item ) ) {
 					continue;
 				}
-				$image_url = isset( $item['image_url'] ) ? esc_url_raw( (string) $item['image_url'] ) : '';
-				$icon      = isset( $item['icon'] ) ? sanitize_text_field( (string) $item['icon'] ) : '';
-				$icon      = in_array( $icon, $allowed_icons, true ) ? $icon : '';
-				$title_bn  = isset( $item['title_bn'] ) ? sanitize_text_field( (string) $item['title_bn'] ) : '';
-				$title_en  = isset( $item['title_en'] ) ? sanitize_text_field( (string) $item['title_en'] ) : '';
-				$desc_bn   = isset( $item['desc_bn'] ) ? sanitize_textarea_field( (string) $item['desc_bn'] ) : '';
-				$desc_en   = isset( $item['desc_en'] ) ? sanitize_textarea_field( (string) $item['desc_en'] ) : '';
+				$icon     = isset( $item['icon'] ) ? sanitize_text_field( (string) $item['icon'] ) : '';
+				$icon     = in_array( $icon, $allowed_icons, true ) ? $icon : '';
+				$title_bn = isset( $item['title_bn'] ) ? sanitize_text_field( (string) $item['title_bn'] ) : '';
+				$title_en = isset( $item['title_en'] ) ? sanitize_text_field( (string) $item['title_en'] ) : '';
+				$desc_bn  = isset( $item['desc_bn'] ) ? sanitize_textarea_field( (string) $item['desc_bn'] ) : '';
+				$desc_en  = isset( $item['desc_en'] ) ? sanitize_textarea_field( (string) $item['desc_en'] ) : '';
 
-				if ( '' !== $image_url || '' !== $icon || '' !== $title_bn || '' !== $title_en || '' !== $desc_bn || '' !== $desc_en ) {
+				if ( '' !== $icon || '' !== $title_bn || '' !== $title_en || '' !== $desc_bn || '' !== $desc_en ) {
 					$features[] = array(
-						'image_url' => $image_url,
-						'icon'      => $icon,
-						'title_bn'  => $title_bn,
-						'title_en'  => $title_en,
-						'desc_bn'   => $desc_bn,
-						'desc_en'   => $desc_en,
+						'icon'     => $icon,
+						'title_bn' => $title_bn,
+						'title_en' => $title_en,
+						'desc_bn'  => $desc_bn,
+						'desc_en'  => $desc_en,
 					);
 				}
 			}
@@ -229,7 +227,7 @@ if ( ! function_exists( 'devnahian_add_template_resource_metabox' ) ) {
 
 if ( ! function_exists( 'devnahian_enqueue_resource_admin_assets' ) ) {
 	/**
-	 * Enqueue WP Media & Font Awesome 6 Free only on Template Resource page edit screen.
+	 * Enqueue Font Awesome 6 Free only on Template Resource page edit screen.
 	 *
 	 * @param string $hook_suffix Current admin screen hook.
 	 */
@@ -243,9 +241,6 @@ if ( ! function_exists( 'devnahian_enqueue_resource_admin_assets' ) ) {
 			return;
 		}
 
-		if ( function_exists( 'wp_enqueue_media' ) ) {
-			wp_enqueue_media();
-		}
 		wp_enqueue_style(
 			'devnahian-fontawesome-admin',
 			'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css',
@@ -289,15 +284,12 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 			.dnt-rm-field { margin-bottom: 10px; }
 			.dnt-rm-field:last-child { margin-bottom: 0; }
 			.dnt-rm-field label { display: block; font-weight: 600; font-size: 12px; color: #334155; margin-bottom: 4px; }
-			.dnt-rm-field input[type="text"], .dnt-rm-field input[type="url"], .dnt-rm-field select, .dnt-rm-field textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-size: 13px; background: #fff; box-sizing: border-box; }
+			.dnt-rm-field input[type="text"], .dnt-rm-field select, .dnt-rm-field textarea { width: 100%; border: 1px solid #cbd5e1; border-radius: 6px; padding: 7px 10px; font-size: 13px; background: #fff; box-sizing: border-box; }
 			.dnt-rm-card { background: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
 			.dnt-rm-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #f1f5f9; flex-wrap: wrap; }
 			.dnt-rm-item-badge { background: #006a4e; color: #fff; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; }
 			.dnt-rm-icon-picker { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 260px; }
 			.dnt-rm-icon-preview { width: 38px; height: 38px; border-radius: 8px; background: #ecfdf5; border: 1px solid #a7f3d0; color: #006a4e; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; flex-shrink: 0; }
-			.dnt-rm-img-row { display: flex; align-items: center; gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-			.dnt-rm-img-thumb { width: 96px; height: 56px; border: 1px dashed #cbd5e1; border-radius: 6px; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 11px; color: #64748b; }
-			.dnt-rm-img-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 			.dnt-rm-btn-add { background: #006a4e !important; border-color: #005a42 !important; color: #fff !important; font-weight: 600 !important; border-radius: 6px !important; padding: 4px 14px !important; }
 			.dnt-rm-btn-del { color: #dc2626 !important; border-color: #fecaca !important; background: #fef2f2 !important; border-radius: 6px !important; }
 			@media screen and (max-width: 782px) { .dnt-rm-grid-2 { grid-template-columns: 1fr; } }
@@ -305,7 +297,7 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 
 		<div class="dnt-rm-wrap">
 			<div class="dnt-rm-note">
-				<?php esc_html_e( 'নোট: এই পেইজের ব্রেডক্রাম্ব ব্যানার ছবি ও শিরোনাম Appearance → School Settings → পেইজেস (Pages) থেকে স্বয়ংক্রিয়ভাবে লোড হবে। প্রতিটি আইটেমের ফিচার ইমেজ অপশনাল।', 'devnahian-school-website' ); ?>
+				<?php esc_html_e( 'নোট: এই পেইজের মূল ফিচার্ড ইমেজ (Featured Image) একদম শুরুতে দেখাবে এবং ব্রেডক্রাম্ব ব্যানার ও শিরোনাম Appearance → School Settings → পেইজেস (Pages) থেকে স্বয়ংক্রিয়ভাবে লোড হবে।', 'devnahian-school-website' ); ?>
 			</div>
 
 			<!-- 1. INTRO SECTION -->
@@ -352,9 +344,9 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 				</div>
 			</div>
 
-			<!-- 2. FEATURES / LABS CARDS WITH OPTIONAL FEATURE IMAGE & FONT AWESOME DROPDOWN -->
+			<!-- 2. FEATURES / LABS CARDS WITH FONT AWESOME DROPDOWN -->
 			<div class="dnt-rm-box">
-				<h4 class="dnt-rm-box-title"><?php esc_html_e( '২. সুবিধাসমূহ / ল্যাব আইটেম (Feature Image + Icon)', 'devnahian-school-website' ); ?></h4>
+				<h4 class="dnt-rm-box-title"><?php esc_html_e( '২. সুবিধাসমূহ / ল্যাব আইটেম (Icon + Bilingual Content)', 'devnahian-school-website' ); ?></h4>
 				<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>" style="margin-bottom: 14px;">
 					<?php if ( $show_bn ) : ?>
 						<div class="dnt-rm-field">
@@ -377,7 +369,6 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 
 				<div id="dnt-res-features-list">
 					<?php foreach ( $data['features'] as $index => $feature ) : ?>
-						<?php $img_val = isset( $feature['image_url'] ) ? $feature['image_url'] : ''; ?>
 						<div class="dnt-rm-card dnt-res-item">
 							<div class="dnt-rm-card-top">
 								<span class="dnt-rm-item-badge"><?php echo esc_html( sprintf( __( 'আইটেম #%d', 'devnahian-school-website' ), $index + 1 ) ); ?></span>
@@ -397,26 +388,6 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 									</div>
 								</div>
 								<button type="button" class="button dnt-rm-btn-del dnt-res-remove"><?php esc_html_e( 'মুছুন', 'devnahian-school-website' ); ?></button>
-							</div>
-
-							<div class="dnt-rm-img-row">
-								<div class="dnt-rm-img-thumb">
-									<?php if ( '' !== $img_val ) : ?>
-										<img src="<?php echo esc_url( $img_val ); ?>" alt="">
-									<?php else : ?>
-										<span><?php esc_html_e( 'ছবি নেই', 'devnahian-school-website' ); ?></span>
-									<?php endif; ?>
-								</div>
-								<div style="flex:1;min-width:220px;">
-									<div class="dnt-rm-field" style="margin-bottom:6px;">
-										<label><?php esc_html_e( 'ফিচার ইমেজ (ঐচ্ছিক — অ্যাড করলে কার্ডের একদম শুরুতে দেখাবে)', 'devnahian-school-website' ); ?></label>
-										<input type="url" class="dnt-rm-img-input" name="dnt_resource_features[<?php echo esc_attr( $index ); ?>][image_url]" value="<?php echo esc_url( $img_val ); ?>" readonly>
-									</div>
-									<div style="display:flex;gap:8px;flex-wrap:wrap;">
-										<button type="button" class="button dnt-rm-upload-img"><?php esc_html_e( 'ছবি নির্বাচন / আপলোড', 'devnahian-school-website' ); ?></button>
-										<button type="button" class="button dnt-rm-btn-del dnt-rm-clear-img" style="<?php echo '' === $img_val ? 'display:none;' : ''; ?>"><?php esc_html_e( 'ছবি সরান', 'devnahian-school-website' ); ?></button>
-									</div>
-								</div>
 							</div>
 
 							<div class="dnt-rm-grid-2 <?php echo $is_single ? 'is-single' : ''; ?>">
@@ -575,40 +546,6 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 				$(this).closest('.dnt-rm-icon-picker').find('.dnt-rm-icon-preview i').attr('class', cls);
 			});
 
-			$(document).on('click', '.dnt-rm-upload-img', function(e) {
-				e.preventDefault();
-				if (typeof wp === 'undefined' || !wp.media) {
-					return;
-				}
-				var row = $(this).closest('.dnt-rm-img-row');
-				var input = row.find('.dnt-rm-img-input');
-				var thumb = row.find('.dnt-rm-img-thumb');
-				var clearBtn = row.find('.dnt-rm-clear-img');
-				var frame = wp.media({
-					title: '<?php echo esc_js( __( 'ফিচার ইমেজ নির্বাচন করুন', 'devnahian-school-website' ) ); ?>',
-					button: { text: '<?php echo esc_js( __( 'ছবি ব্যবহার করুন', 'devnahian-school-website' ) ); ?>' },
-					library: { type: 'image' },
-					multiple: false
-				});
-				frame.on('select', function() {
-					var att = frame.state().get('selection').first().toJSON();
-					if (att && att.url) {
-						input.val(att.url);
-						thumb.html('<img src="' + att.url + '" alt="">');
-						clearBtn.show();
-					}
-				});
-				frame.open();
-			});
-
-			$(document).on('click', '.dnt-rm-clear-img', function(e) {
-				e.preventDefault();
-				var row = $(this).closest('.dnt-rm-img-row');
-				row.find('.dnt-rm-img-input').val('');
-				row.find('.dnt-rm-img-thumb').html('<span><?php echo esc_js( __( 'ছবি নেই', 'devnahian-school-website' ) ); ?></span>');
-				$(this).hide();
-			});
-
 			$('#dnt-res-add-feature').on('click', function() {
 				var i = featureIdx++;
 				var num = $('#dnt-res-features-list .dnt-res-item').length + 1;
@@ -624,19 +561,6 @@ if ( ! function_exists( 'devnahian_render_template_resource_metabox' ) ) {
 								'</div>' +
 							'</div>' +
 							'<button type="button" class="button dnt-rm-btn-del dnt-res-remove">মুছুন</button>' +
-						'</div>' +
-						'<div class="dnt-rm-img-row">' +
-							'<div class="dnt-rm-img-thumb"><span>ছবি নেই</span></div>' +
-							'<div style="flex:1;min-width:220px;">' +
-								'<div class="dnt-rm-field" style="margin-bottom:6px;">' +
-									'<label>ফিচার ইমেজ (ঐচ্ছিক — অ্যাড করলে কার্ডের একদম শুরুতে দেখাবে)</label>' +
-									'<input type="url" class="dnt-rm-img-input" name="dnt_resource_features[' + i + '][image_url]" value="" readonly>' +
-								'</div>' +
-								'<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-									'<button type="button" class="button dnt-rm-upload-img">ছবি নির্বাচন / আপলোড</button>' +
-									'<button type="button" class="button dnt-rm-btn-del dnt-rm-clear-img" style="display:none;">ছবি সরান</button>' +
-								'</div>' +
-							'</div>' +
 						'</div>' +
 						buildFeatureCols(i) +
 					'</div>'
@@ -701,22 +625,20 @@ if ( ! function_exists( 'devnahian_save_template_resource_metabox' ) ) {
 				if ( ! is_array( $item ) ) {
 					continue;
 				}
-				$image_url = isset( $item['image_url'] ) ? esc_url_raw( (string) $item['image_url'] ) : '';
-				$icon      = isset( $item['icon'] ) ? sanitize_text_field( (string) $item['icon'] ) : '';
-				$icon      = in_array( $icon, $allowed_icons, true ) ? $icon : '';
-				$title_bn  = isset( $item['title_bn'] ) ? sanitize_text_field( (string) $item['title_bn'] ) : '';
-				$title_en  = isset( $item['title_en'] ) ? sanitize_text_field( (string) $item['title_en'] ) : '';
-				$desc_bn   = isset( $item['desc_bn'] ) ? sanitize_textarea_field( (string) $item['desc_bn'] ) : '';
-				$desc_en   = isset( $item['desc_en'] ) ? sanitize_textarea_field( (string) $item['desc_en'] ) : '';
+				$icon     = isset( $item['icon'] ) ? sanitize_text_field( (string) $item['icon'] ) : '';
+				$icon     = in_array( $icon, $allowed_icons, true ) ? $icon : '';
+				$title_bn = isset( $item['title_bn'] ) ? sanitize_text_field( (string) $item['title_bn'] ) : '';
+				$title_en = isset( $item['title_en'] ) ? sanitize_text_field( (string) $item['title_en'] ) : '';
+				$desc_bn  = isset( $item['desc_bn'] ) ? sanitize_textarea_field( (string) $item['desc_bn'] ) : '';
+				$desc_en  = isset( $item['desc_en'] ) ? sanitize_textarea_field( (string) $item['desc_en'] ) : '';
 
-				if ( '' !== $image_url || '' !== $icon || '' !== $title_bn || '' !== $title_en || '' !== $desc_bn || '' !== $desc_en ) {
+				if ( '' !== $icon || '' !== $title_bn || '' !== $title_en || '' !== $desc_bn || '' !== $desc_en ) {
 					$clean_features[] = array(
-						'image_url' => $image_url,
-						'icon'      => $icon,
-						'title_bn'  => $title_bn,
-						'title_en'  => $title_en,
-						'desc_bn'   => $desc_bn,
-						'desc_en'   => $desc_en,
+						'icon'     => $icon,
+						'title_bn' => $title_bn,
+						'title_en' => $title_en,
+						'desc_bn'  => $desc_bn,
+						'desc_en'  => $desc_en,
 					);
 				}
 			}
