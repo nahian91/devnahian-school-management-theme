@@ -236,6 +236,7 @@ add_action( 'wp_enqueue_scripts', 'devnahian_theme_scripts' );
 $devnahian_includes = array(
 	'/inc/school-settings.php',
 	'/inc/page-sidebar.php',
+	'/inc/page-home-metaboxes.php',
 	'/inc/page-resource-metaboxes.php',
 	'/inc/page-staff-metaboxes.php',
 	'/inc/page-about-metaboxes.php',
@@ -604,6 +605,7 @@ add_action(
 		jQuery(function($) {
 			function toggleTemplateMetaboxes() {
 				var tpl = ($('#page_template').val() || '').toLowerCase();
+				var isHome = tpl.indexOf('template-home') !== -1 || tpl === 'home.php' || tpl === 'front-page.php';
 				var isStaff = tpl.indexOf('template-staff') !== -1 || tpl.indexOf('teachers-') !== -1 || tpl.indexOf('offices-list') !== -1 || tpl.indexOf('staff-list') !== -1;
 				var isResource = tpl.indexOf('template-resource') !== -1 || tpl === 'resource.php';
 				var isAbout = tpl.indexOf('template-about') !== -1 || tpl === 'about.php';
@@ -613,6 +615,7 @@ add_action(
 				var isUniform = tpl.indexOf('template-uniform') !== -1 || tpl.indexOf('uniform') !== -1;
 				var isRules = tpl.indexOf('template-rules') !== -1 || tpl === 'rules.php';
 
+				$('#devnahian_template_home_metabox').toggle(isHome);
 				$('#devnahian_template_staff_directory_metabox').toggle(isStaff);
 				$('#devnahian_template_resource_metabox').toggle(isResource);
 				$('#devnahian_template_about_metabox').toggle(isAbout);
