@@ -17,7 +17,7 @@ if ( ! defined( 'DEVNAHIAN_THEME_VERSION' ) ) {
 }
 
 /**
- * Get configured site language mode:
+ * Get configured site language mode without risking filter recursion:
  * - 'both'    : Bangla & English with switcher (default)
  * - 'bn_only' : Bangla only
  * - 'en_only' : English only
@@ -25,12 +25,24 @@ if ( ! defined( 'DEVNAHIAN_THEME_VERSION' ) ) {
  * @return string
  */
 function devnahian_get_language_mode() {
+	static $in_filter = false;
+
 	$mode = get_option( 'devnahian_language_mode', 'both' );
 	$mode = sanitize_key( (string) $mode );
-	if ( in_array( $mode, array( 'both', 'bn_only', 'en_only' ), true ) ) {
-		return apply_filters( 'devnahian_language_mode', $mode );
+	if ( ! in_array( $mode, array( 'both', 'bn_only', 'en_only' ), true ) ) {
+		$mode = 'both';
 	}
-	return apply_filters( 'devnahian_language_mode', 'both' );
+
+	if ( $in_filter ) {
+		return $mode;
+	}
+
+	$in_filter = true;
+	$filtered  = apply_filters( 'devnahian_language_mode', $mode );
+	$in_filter = false;
+
+	$filtered = sanitize_key( (string) $filtered );
+	return in_array( $filtered, array( 'both', 'bn_only', 'en_only' ), true ) ? $filtered : $mode;
 }
 
 /**
@@ -77,39 +89,48 @@ add_action(
  * @return string
  */
 function devnahian_get_current_lang() {
+	static $in_filter = false;
+
 	$mode = devnahian_get_language_mode();
 
 	if ( 'bn_only' === $mode ) {
-		return apply_filters( 'devnahian_current_lang', 'bn' );
-	}
-
-	if ( 'en_only' === $mode ) {
-		return apply_filters( 'devnahian_current_lang', 'en' );
-	}
-
-	$lang = 'bn';
-
-	if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
-			$lang = $req_lang;
-		}
-	} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
-		$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
-		if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
-			$lang = $cookie_lang;
-		}
+		$lang = 'bn';
+	} elseif ( 'en_only' === $mode ) {
+		$lang = 'en';
 	} else {
-		$locale = function_exists( 'determine_locale' ) ? determine_locale() : get_locale();
-		$lang   = ( 0 === strpos( strtolower( (string) $locale ), 'en' ) ) ? 'en' : 'bn';
+		$lang = 'bn';
+
+		if ( isset( $_GET['lang'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			$req_lang = sanitize_key( wp_unslash( $_GET['lang'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+			if ( in_array( $req_lang, array( 'bn', 'en' ), true ) ) {
+				$lang = $req_lang;
+			}
+		} elseif ( isset( $_COOKIE['dnt_active_lang'] ) ) {
+			$cookie_lang = sanitize_key( wp_unslash( $_COOKIE['dnt_active_lang'] ) );
+			if ( in_array( $cookie_lang, array( 'bn', 'en' ), true ) ) {
+				$lang = $cookie_lang;
+			}
+		} else {
+			$locale = (string) get_locale();
+			$lang   = ( 0 === strpos( strtolower( $locale ), 'en' ) ) ? 'en' : 'bn';
+		}
 	}
 
+	if ( $in_filter ) {
+		return $lang;
+	}
+
+	$in_filter = true;
 	/**
 	 * Filter the active bilingual language ('bn' or 'en').
 	 *
 	 * @param string $lang Language code.
 	 */
-	return apply_filters( 'devnahian_current_lang', $lang );
+	$filtered  = apply_filters( 'devnahian_current_lang', $lang );
+	$in_filter = false;
+
+	$filtered = sanitize_key( (string) $filtered );
+	return in_array( $filtered, array( 'bn', 'en' ), true ) ? $filtered : $lang;
 }
 
 /**
@@ -118,11 +139,15 @@ function devnahian_get_current_lang() {
 add_filter(
 	'locale',
 	function ( $locale ) {
-		if ( is_admin() ) {
+		static $running = false;
+		if ( is_admin() || $running ) {
 			return $locale;
 		}
 
-		$lang = devnahian_get_current_lang();
+		$running = true;
+		$lang    = devnahian_get_current_lang();
+		$running = false;
+
 		return ( 'en' === $lang ) ? 'en_US' : 'bn_BD';
 	},
 	20
@@ -243,6 +268,7 @@ $devnahian_includes = array(
 	'/inc/page-admission-metaboxes.php',
 	'/inc/page-exam-rules-metaboxes.php',
 	'/inc/page-extra-curricullam-metaboxes.php',
+	'/inc/page-infrastructure-metaboxes.php',
 	'/inc/page-uniform-metaboxes.php',
 	'/inc/page-rules-metaboxes.php',
 	'/inc/page-contact-metabox.php',
