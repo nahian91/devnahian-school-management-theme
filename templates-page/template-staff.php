@@ -147,15 +147,31 @@ $is_english_locale = function_exists( 'devnahian_get_current_lang' )
 $view_details_label = $pick_val( 'বিস্তারিত দেখুন', 'View Details' );
 
 $directory_inline_css = '
+	.dnt-teacher-grid.dnt-grid-3{
+		display:grid;
+		grid-template-columns:repeat(3,minmax(0,1fr));
+		gap:24px;
+		align-items:stretch;
+	}
+	.dnt-teacher-grid.dnt-grid-3 .dnt-teacher-card{
+		display:flex;
+		flex-direction:column;
+		align-items:center;
+		text-align:center;
+		height:100%;
+	}
+	.dnt-teacher-grid.dnt-grid-3 .dnt-teacher-social{
+		margin-top:auto;
+	}
 	.dnt-sd-empty{grid-column:1 / -1;text-align:center;}
 	.dnt-sd-empty p{margin:0;}
 	.dnt-staff-details-btn{
-		margin-top:12px;
+		margin-top:14px;
 		display:inline-flex;
 		align-items:center;
 		justify-content:center;
 		gap:6px;
-		padding:7px 14px;
+		padding:8px 16px;
 		border-radius:6px;
 		font-size:0.86rem;
 		font-weight:600;
@@ -169,6 +185,12 @@ $directory_inline_css = '
 		background:#004d38;
 		border-color:#004d38;
 		color:#ffffff;
+	}
+	@media screen and (max-width:992px){
+		.dnt-teacher-grid.dnt-grid-3{grid-template-columns:repeat(2,minmax(0,1fr));}
+	}
+	@media screen and (max-width:600px){
+		.dnt-teacher-grid.dnt-grid-3{grid-template-columns:1fr;}
 	}
 ';
 wp_add_inline_style( 'devnahian-main-style', $directory_inline_css );
